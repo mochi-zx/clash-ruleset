@@ -1,73 +1,107 @@
 function main(config, profileName) {
   // ===========================================================================
-  // 1. 基础设置
+  // 1. 基础设置（纯 ES5，兼容 Mac Clash Verge 与 iOS Clash Mi）
   // ===========================================================================
-  config.ipv6 = false;
+  config["ipv6"] = false;
   config["unified-delay"] = true;
   config["tcp-concurrent"] = true;
-  config.profile = {
-    ...(config.profile || {}),
+
+  var existingProfile = config["profile"] || {};
+  config["profile"] = {
     "store-selected": true,
     "store-fake-ip": true
   };
+  for (var pk in existingProfile) {
+    if (
+      Object.prototype.hasOwnProperty.call(existingProfile, pk) &&
+      pk !== "store-selected" &&
+      pk !== "store-fake-ip"
+    ) {
+      config["profile"][pk] = existingProfile[pk];
+    }
+  }
 
   // ===========================================================================
-  // 2. 规则集（Rule Providers）
+  // 2. 规则集（Rule Providers，全部走 jsDelivr CDN 国内可直连）
   // ===========================================================================
-  const LOYALSOLDIER = "https://raw.githubusercontent.com/Loyalsoldier/clash-rules/release";
-  const BLACKMATRIX7 = "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash";
+  var LOYALSOLDIER = "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release";
+  var BLACKMATRIX7 = "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash";
 
-  const httpProvider = (behavior, url, path) => ({
-    type: "http",
-    behavior,
-    url,
-    path,
-    interval: 86400
-  });
+  function httpProvider(behavior, url, path) {
+    return {
+      "type": "http",
+      "behavior": behavior,
+      "url": url,
+      "path": path,
+      "interval": 86400
+    };
+  }
 
   config["rule-providers"] = {
     // 通用基础规则集
-    reject:   httpProvider("domain",    `${LOYALSOLDIER}/reject.txt`,              "./ruleset/reject.yaml"),
-    direct:   httpProvider("domain",    `${LOYALSOLDIER}/direct.txt`,              "./ruleset/direct.yaml"),
-    proxy:    httpProvider("domain",    `${LOYALSOLDIER}/proxy.txt`,               "./ruleset/proxy.yaml"),
-    Global:   httpProvider("classical", `${BLACKMATRIX7}/Global/Global.yaml`,      "./ruleset/Global.yaml"),
-    ChinaMax: httpProvider("classical", `${BLACKMATRIX7}/ChinaMax/ChinaMax.yaml`,  "./ruleset/ChinaMax.yaml"),
-    WeChat:   httpProvider("classical", `${BLACKMATRIX7}/WeChat/WeChat.yaml`,      "./ruleset/WeChat.yaml"),
+    "reject":   httpProvider("domain",    LOYALSOLDIER + "/reject.txt",              "./ruleset/reject.yaml"),
+    "direct":   httpProvider("domain",    LOYALSOLDIER + "/direct.txt",              "./ruleset/direct.yaml"),
+    "proxy":    httpProvider("domain",    LOYALSOLDIER + "/proxy.txt",               "./ruleset/proxy.yaml"),
+    "Global":   httpProvider("classical", BLACKMATRIX7 + "/Global/Global.yaml",      "./ruleset/Global.yaml"),
+    "ChinaMax": httpProvider("classical", BLACKMATRIX7 + "/ChinaMax/ChinaMax.yaml",  "./ruleset/ChinaMax.yaml"),
+    "WeChat":   httpProvider("classical", BLACKMATRIX7 + "/WeChat/WeChat.yaml",      "./ruleset/WeChat.yaml"),
 
     // AI 与海外服务规则集
-    OpenAI:   httpProvider("classical", `${BLACKMATRIX7}/OpenAI/OpenAI.yaml`,      "./ruleset/OpenAI.yaml"),
-    Claude:   httpProvider("classical", `${BLACKMATRIX7}/Claude/Claude.yaml`,      "./ruleset/Claude.yaml"),
-    Gemini:   httpProvider("classical", `${BLACKMATRIX7}/Gemini/Gemini.yaml`,      "./ruleset/Gemini.yaml"),
-    Google:   httpProvider("classical", `${BLACKMATRIX7}/Google/Google.yaml`,      "./ruleset/Google.yaml"),
-    Copilot:  httpProvider("classical", `${BLACKMATRIX7}/Copilot/Copilot.yaml`,    "./ruleset/Copilot.yaml"),
-    Twitter:  httpProvider("classical", `${BLACKMATRIX7}/Twitter/Twitter.yaml`,    "./ruleset/Twitter.yaml"),
-    Telegram: httpProvider("classical", `${BLACKMATRIX7}/Telegram/Telegram.yaml`,  "./ruleset/Telegram.yaml"),
-    YouTube:  httpProvider("classical", `${BLACKMATRIX7}/YouTube/YouTube.yaml`,    "./ruleset/YouTube.yaml"),
-    GitHub:   httpProvider("classical", `${BLACKMATRIX7}/GitHub/GitHub.yaml`,      "./ruleset/GitHub.yaml"),
-    Notion:   httpProvider("classical", `${BLACKMATRIX7}/Notion/Notion.yaml`,      "./ruleset/Notion.yaml")
+    "OpenAI":   httpProvider("classical", BLACKMATRIX7 + "/OpenAI/OpenAI.yaml",      "./ruleset/OpenAI.yaml"),
+    "Claude":   httpProvider("classical", BLACKMATRIX7 + "/Claude/Claude.yaml",      "./ruleset/Claude.yaml"),
+    "Gemini":   httpProvider("classical", BLACKMATRIX7 + "/Gemini/Gemini.yaml",      "./ruleset/Gemini.yaml"),
+    "Google":   httpProvider("classical", BLACKMATRIX7 + "/Google/Google.yaml",      "./ruleset/Google.yaml"),
+    "Copilot":  httpProvider("classical", BLACKMATRIX7 + "/Copilot/Copilot.yaml",    "./ruleset/Copilot.yaml"),
+    "Twitter":  httpProvider("classical", BLACKMATRIX7 + "/Twitter/Twitter.yaml",    "./ruleset/Twitter.yaml"),
+    "Telegram": httpProvider("classical", BLACKMATRIX7 + "/Telegram/Telegram.yaml",  "./ruleset/Telegram.yaml"),
+    "YouTube":  httpProvider("classical", BLACKMATRIX7 + "/YouTube/YouTube.yaml",    "./ruleset/YouTube.yaml"),
+    "GitHub":   httpProvider("classical", BLACKMATRIX7 + "/GitHub/GitHub.yaml",      "./ruleset/GitHub.yaml"),
+    "Notion":   httpProvider("classical", BLACKMATRIX7 + "/Notion/Notion.yaml",      "./ruleset/Notion.yaml")
   };
 
   // ===========================================================================
   // 3. DNS 设置
   // ===========================================================================
-  config.dns = {
-    enable: true,
-    ipv6: false,
+  config["dns"] = {
+    "enable": true,
+    "ipv6": false,
     "enhanced-mode": "fake-ip",
+    "fake-ip-range": "198.18.0.1/16",
     "use-system-hosts": true,
-    nameserver: [
-      "https://dns.google/dns-query#美国节点",
-      "https://cloudflare-dns.com/dns-query#美国节点"
+    "default-nameserver": [
+      "223.5.5.5",
+      "119.29.29.29"
     ],
-    "default-nameserver": ["223.5.5.5", "119.29.29.29"],
-    "proxy-server-nameserver": ["223.5.5.5", "119.29.29.29"],
-    "direct-nameserver": ["223.5.5.5", "119.29.29.29"],
+    "nameserver": [
+      "https://dns.alidns.com/dns-query",
+      "https://doh.pub/dns-query"
+    ],
+    "proxy-server-nameserver": [
+      "223.5.5.5",
+      "119.29.29.29"
+    ],
+    "direct-nameserver": [
+      "223.5.5.5",
+      "119.29.29.29"
+    ],
     "direct-nameserver-follow-policy": true,
     "nameserver-policy": {
       "vpn-jd.tendcloud.com": ["223.5.5.5", "119.29.29.29"],
       "+.tenddata.com": ["system"],
       "+.talkingdata.com": ["system"],
-      "+.tendcloud.com": ["system"]
+      "+.tendcloud.com": ["system"],
+      "geosite:cn": [
+        "https://dns.alidns.com/dns-query",
+        "https://doh.pub/dns-query"
+      ],
+      "geosite:private": [
+        "https://dns.alidns.com/dns-query",
+        "https://doh.pub/dns-query"
+      ],
+      "geolocation-!cn": [
+        "https://dns.google/dns-query",
+        "https://cloudflare-dns.com/dns-query"
+      ]
     },
     "fake-ip-filter": [
       "*.tenddata.com",
@@ -90,15 +124,15 @@ function main(config, profileName) {
   // ===========================================================================
   // 4. 流量嗅探（Sniffer）
   // ===========================================================================
-  config.sniffer = {
-    enable: true,
+  config["sniffer"] = {
+    "enable": true,
     "parse-pure-ip": true,
     "force-dns-mapping": true,
     "override-destination": true,
-    sniff: {
-      HTTP: { ports: [80, "8080-8880"] },
-      TLS:  { ports: [443, 8443] },
-      QUIC: { ports: [443, 8443] }
+    "sniff": {
+      "HTTP": { "ports": [80, "8080-8880"] },
+      "TLS":  { "ports": [443, 8443] },
+      "QUIC": { "ports": [443, 8443] }
     },
     "skip-domain": [
       "+.push.apple.com",
@@ -110,54 +144,76 @@ function main(config, profileName) {
   };
 
   // ===========================================================================
-  // 5. 代理组（Proxy Groups：美国 / 日本 / 新加坡 / 台湾）
+  // 5. 代理组（Proxy Groups：美国 / 日本 / 新加坡 / 台湾，含空组自动兜底）
   // ===========================================================================
-  const urlTestBase = {
-    type: "url-test",
-    "include-all": true,
-    url: "https://www.gstatic.com/generate_204",
-    interval: 300,
-    tolerance: 80,
-    lazy: true,
-    "max-failed-times": 3,
-    "expected-status": 204
-  };
+  var rawProxies = Array.isArray(config["proxies"]) ? config["proxies"] : [];
+  var allProxyNames = [];
+  for (var i = 0; i < rawProxies.length; i++) {
+    if (rawProxies[i] && rawProxies[i].name) {
+      allProxyNames.push(rawProxies[i].name);
+    }
+  }
+
+  function matchNodes(regex) {
+    var matched = [];
+    for (var j = 0; j < allProxyNames.length; j++) {
+      if (regex.test(allProxyNames[j])) {
+        matched.push(allProxyNames[j]);
+      }
+    }
+    return matched;
+  }
+
+  function createUrlTestGroup(name, regex, filterStr) {
+    var group = {
+      "name": name,
+      "type": "url-test",
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": 300,
+      "tolerance": 80,
+      "lazy": true,
+      "max-failed-times": 3,
+      "expected-status": 204
+    };
+
+    if (allProxyNames.length > 0) {
+      var matched = matchNodes(regex);
+      // 某地区无节点时自动回退到全量节点，避免切换不同机场时因空组导致启动报错
+      group["proxies"] = matched.length > 0 ? matched : allProxyNames.slice();
+    } else {
+      group["include-all"] = true;
+      group["filter"] = filterStr;
+    }
+
+    return group;
+  }
+
+  var RE_AUTO = /(🇺🇸|🇯🇵|🇸🇬|🇹🇼|美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\b(US|JP|JPN|SG|SGP|TW|TWN)\b)/i;
+  var RE_US   = /(🇺🇸|美国|美國|United States|USA|\bUS\b)/i;
+  var RE_JPSG = /(🇯🇵|🇸🇬|日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b)/i;
+  var RE_TW   = /(🇹🇼|台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b)/i;
+
+  var STR_AUTO = "(?i)(🇺🇸|🇯🇵|🇸🇬|🇹🇼|美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\\b(US|JP|JPN|SG|SGP|TW|TWN)\\b)";
+  var STR_US   = "(?i)(🇺🇸|美国|美國|United States|USA|\\bUS\\b)";
+  var STR_JPSG = "(?i)(🇯🇵|🇸🇬|日本|新加坡|狮城|獅城|Japan|Singapore|\\b(JP|JPN|SG|SGP)\\b)";
+  var STR_TW   = "(?i)(🇹🇼|台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\\b(TW|TWN)\\b)";
 
   config["proxy-groups"] = [
     {
-      name: "Proxy",
-      type: "select",
-      proxies: ["自动选择", "美国节点", "日新节点", "台湾节点", "DIRECT"]
+      "name": "Proxy",
+      "type": "select",
+      "proxies": ["自动选择", "美国节点", "日新节点", "台湾节点", "DIRECT"]
     },
-    {
-      name: "自动选择",
-      ...urlTestBase,
-      filter:
-        String.raw`(?i)(🇺🇸|🇯🇵|🇸🇬|🇹🇼|美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\b(US|JP|JPN|SG|SGP|TW|TWN)\b)`
-    },
-    {
-      name: "美国节点",
-      ...urlTestBase,
-      filter: String.raw`(?i)(🇺🇸|美国|美國|United States|USA|\bUS\b)`
-    },
-    {
-      name: "日新节点",
-      ...urlTestBase,
-      filter:
-        String.raw`(?i)(🇯🇵|🇸🇬|日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b)`
-    },
-    {
-      name: "台湾节点",
-      ...urlTestBase,
-      filter:
-        String.raw`(?i)(🇹🇼|台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b)`
-    }
+    createUrlTestGroup("自动选择", RE_AUTO, STR_AUTO),
+    createUrlTestGroup("美国节点", RE_US,   STR_US),
+    createUrlTestGroup("日新节点", RE_JPSG, STR_JPSG),
+    createUrlTestGroup("台湾节点", RE_TW,   STR_TW)
   ];
 
   // ===========================================================================
   // 6. 分流规则（按优先级从高到低排列）
   // ===========================================================================
-  config.rules = [
+  config["rules"] = [
     // -------------------------------------------------------------------------
     // 6.1 本地私网、公司内网与微信 -> DIRECT（最高优先级）
     // -------------------------------------------------------------------------
