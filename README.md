@@ -7,7 +7,8 @@
 | 文件 | 适用客户端 | Raw 订阅地址 |
 | :--- | :--- | :--- |
 | `ClashRules.js` | Clash Verge（JS 脚本覆写） | `https://raw.githubusercontent.com/mochi-zx/clash-ruleset/main/ClashRules.js` |
-| `ClashRules.yaml` | Clash Verge / Clash Mi（YAML 覆写） | `https://raw.githubusercontent.com/mochi-zx/clash-ruleset/main/ClashRules.yaml` |
+| `ClashRules.yaml` | Clash Verge（YAML 覆写） | `https://raw.githubusercontent.com/mochi-zx/clash-ruleset/main/ClashRules.yaml` |
+| `ClashMiRules.js` | iOS Clash Mi（纯 ES5 JS 覆写） | `https://cdn.jsdelivr.net/gh/mochi-zx/clash-ruleset@main/ClashMiRules.js` |
 | `ShadowrocketRules.conf` | iOS Shadowrocket | `https://raw.githubusercontent.com/mochi-zx/clash-ruleset/main/ShadowrocketRules.conf` |
 
 ## 分流策略概览
