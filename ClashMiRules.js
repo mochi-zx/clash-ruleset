@@ -160,9 +160,8 @@ function main(config) {
   };
 
   // ===========================================================================
-  // 5. 规则集（Rule Providers，全部走 jsDelivr CDN 国内可直连）
+  // 5. 规则集（Rule Providers：精简轻量版，总计仅 ~43 KB，避免触发 iOS 50MB 内存上限）
   // ===========================================================================
-  var LOYALSOLDIER = "https://cdn.jsdelivr.net/gh/Loyalsoldier/clash-rules@release";
   var BLACKMATRIX7 = "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash";
 
   function createProvider(behavior, url, path) {
@@ -178,9 +177,6 @@ function main(config) {
 
   config["rule-providers"] = {
     // 通用基础规则集
-    "reject":   createProvider("domain",    LOYALSOLDIER + "/reject.txt",              "./ruleset/reject.yaml"),
-    "direct":   createProvider("domain",    LOYALSOLDIER + "/direct.txt",              "./ruleset/direct.yaml"),
-    "proxy":    createProvider("domain",    LOYALSOLDIER + "/proxy.txt",               "./ruleset/proxy.yaml"),
     "Global":   createProvider("classical", BLACKMATRIX7 + "/Global/Global.yaml",      "./ruleset/Global.yaml"),
     "ChinaMax": createProvider("classical", BLACKMATRIX7 + "/ChinaMax/ChinaMax.yaml",  "./ruleset/ChinaMax.yaml"),
     "WeChat":   createProvider("classical", BLACKMATRIX7 + "/WeChat/WeChat.yaml",      "./ruleset/WeChat.yaml"),
@@ -244,15 +240,15 @@ function main(config) {
     return group;
   }
 
-  var RE_AUTO = /(🇺🇸|🇯🇵|🇸🇬|🇹🇼|美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\b(US|JP|JPN|SG|SGP|TW|TWN)\b)/i;
-  var RE_US   = /(🇺🇸|美国|美國|United States|USA|\bUS\b)/i;
-  var RE_JPSG = /(🇯🇵|🇸🇬|日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b)/i;
-  var RE_TW   = /(🇹🇼|台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b)/i;
+  var RE_AUTO = /(美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\b(US|JP|JPN|SG|SGP|TW|TWN)\b)/i;
+  var RE_US   = /(美国|美國|United States|USA|\bUS\b)/i;
+  var RE_JPSG = /(日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b)/i;
+  var RE_TW   = /(台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b)/i;
 
-  var STR_AUTO = "(?i)(🇺🇸|🇯🇵|🇸🇬|🇹🇼|美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\\b(US|JP|JPN|SG|SGP|TW|TWN)\\b)";
-  var STR_US   = "(?i)(🇺🇸|美国|美國|United States|USA|\\bUS\\b)";
-  var STR_JPSG = "(?i)(🇯🇵|🇸🇬|日本|新加坡|狮城|獅城|Japan|Singapore|\\b(JP|JPN|SG|SGP)\\b)";
-  var STR_TW   = "(?i)(🇹🇼|台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\\b(TW|TWN)\\b)";
+  var STR_AUTO = "(?i)(美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\\b(US|JP|JPN|SG|SGP|TW|TWN)\\b)";
+  var STR_US   = "(?i)(美国|美國|United States|USA|\\bUS\\b)";
+  var STR_JPSG = "(?i)(日本|新加坡|狮城|獅城|Japan|Singapore|\\b(JP|JPN|SG|SGP)\\b)";
+  var STR_TW   = "(?i)(台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\\b(TW|TWN)\\b)";
 
   config["proxy-groups"] = [
     {
@@ -309,7 +305,7 @@ function main(config) {
     // -------------------------------------------------------------------------
     // 7.3 国内域名直连 -> DIRECT
     // -------------------------------------------------------------------------
-    "GEOSITE,CN,DIRECT",
+    "GEOSITE,cn,DIRECT",
 
     // -------------------------------------------------------------------------
     // 7.4 核心 AI 与美区风控服务 -> 美国节点
@@ -400,16 +396,14 @@ function main(config) {
     // 7.6 通用海外服务 -> 自动选择（美 / 日 / 新 / 台四地择优）
     // -------------------------------------------------------------------------
     "RULE-SET,Global,自动选择",
-    "RULE-SET,proxy,自动选择",
 
     // -------------------------------------------------------------------------
-    // 7.7 兜底与广告拦截
+    // 7.7 兜底规则
     // -------------------------------------------------------------------------
     "RULE-SET,ChinaMax,DIRECT",
-    "RULE-SET,direct,DIRECT",
-    "RULE-SET,reject,REJECT",
+    "GEOSITE,private,DIRECT",
     "GEOIP,private,DIRECT,no-resolve",
-    "GEOIP,CN,DIRECT,no-resolve",
+    "GEOIP,cn,DIRECT,no-resolve",
     "MATCH,Proxy"
   ];
 
