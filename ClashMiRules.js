@@ -13,7 +13,19 @@ function main(config) {
   // ===========================================================================
   // 1. 基础设置
   // ===========================================================================
-  config["mixed-port"] = 7890;
+  // 清理新版 Mihomo 已移除的顶层字段及可能与入站端口冲突的旧端口配置
+  delete config["global-client-fingerprint"];
+  delete config["port"];
+  delete config["socks-port"];
+  delete config["redir-port"];
+  delete config["tproxy-port"];
+  if (!Array.isArray(config["listeners"]) || config["listeners"].length === 0) {
+    if (!config["mixed-port"]) {
+      config["mixed-port"] = 7890;
+    }
+  } else {
+    delete config["mixed-port"];
+  }
   config["mode"] = "rule";
   config["unified-delay"] = true;
   config["tcp-concurrent"] = true;
