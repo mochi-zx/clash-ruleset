@@ -300,8 +300,8 @@ function main(config) {
   var STR_JPSG = "(?i)(日本|新加坡|狮城|獅城|Japan|Singapore|\\b(JP|JPN|SG|SGP)\\b)";
   var STR_TW   = "(?i)(台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\\b(TW|TWN)\\b)";
 
-  function createFixedUrlTestGroup(name, nodeList, testUrl, isHidden) {
-    var g = {
+  function createFixedUrlTestGroup(name, nodeList, testUrl) {
+    return {
       "name": name,
       "type": "url-test",
       "proxies": nodeList,
@@ -313,17 +313,13 @@ function main(config) {
       "max-failed-times": 3,
       "expected-status": 204
     };
-    if (isHidden) {
-      g["hidden"] = true;
-    }
-    return g;
   }
 
   function buildUsGroups() {
     if (allProxyNames.length > 0) {
       var usAll = matchNodes(RE_US);
       if (usAll.length === 0) {
-        return [createFixedUrlTestGroup("美国节点", allProxyNames.slice(), "https://www.gstatic.com/generate_204", false)];
+        return [createFixedUrlTestGroup("美国节点", allProxyNames.slice(), "https://www.gstatic.com/generate_204")];
       }
       var usHigh = [];
       var usNormal = [];
@@ -345,14 +341,14 @@ function main(config) {
             "timeout": 5000,
             "lazy": true
           },
-          createFixedUrlTestGroup("美国高倍", usHigh, "https://www.google.com/generate_204", true),
-          createFixedUrlTestGroup("美国常规", usNormal, "https://www.gstatic.com/generate_204", true)
+          createFixedUrlTestGroup("美国高倍", usHigh, "https://www.google.com/generate_204"),
+          createFixedUrlTestGroup("美国常规", usNormal, "https://www.gstatic.com/generate_204")
         ];
       }
       if (usHigh.length > 0) {
-        return [createFixedUrlTestGroup("美国节点", usHigh, "https://www.google.com/generate_204", false)];
+        return [createFixedUrlTestGroup("美国节点", usHigh, "https://www.google.com/generate_204")];
       }
-      return [createFixedUrlTestGroup("美国节点", usNormal, "https://www.gstatic.com/generate_204", false)];
+      return [createFixedUrlTestGroup("美国节点", usNormal, "https://www.gstatic.com/generate_204")];
     }
 
     return [
@@ -376,8 +372,7 @@ function main(config) {
         "tolerance": 80,
         "lazy": true,
         "max-failed-times": 3,
-        "expected-status": 204,
-        "hidden": true
+        "expected-status": 204
       },
       {
         "name": "美国常规",
@@ -391,8 +386,7 @@ function main(config) {
         "tolerance": 80,
         "lazy": true,
         "max-failed-times": 3,
-        "expected-status": 204,
-        "hidden": true
+        "expected-status": 204
       }
     ];
   }

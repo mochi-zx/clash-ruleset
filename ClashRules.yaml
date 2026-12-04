@@ -246,7 +246,6 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     expected-status: 204
-    hidden: true
 
   - name: 美国常规
     type: url-test
@@ -259,7 +258,6 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     expected-status: 204
-    hidden: true
 
   - name: 日新节点
     type: url-test

@@ -185,15 +185,13 @@ function main(config, profileName) {
     name: "美国高倍",
     ...urlTestBase,
     url: "https://www.google.com/generate_204",
-    filter: US_HIGH_FILTER,
-    hidden: true
+    filter: US_HIGH_FILTER
   };
   const usNormalGroup = {
     name: "美国常规",
     ...urlTestBase,
     filter: US_FILTER,
-    "exclude-filter": HIGH_MULT_FILTER,
-    hidden: true
+    "exclude-filter": HIGH_MULT_FILTER
   };
 
   const rawProxyNames = Array.isArray(config.proxies)
