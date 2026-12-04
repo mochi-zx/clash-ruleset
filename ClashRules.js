@@ -70,9 +70,9 @@ function main(config, profileName) {
       "+.tendcloud.com": ["system"]
     },
     "fake-ip-filter": [
-      "*.tenddata.com",
-      "*.talkingdata.com",
-      "*.tendcloud.com",
+      "+.tenddata.com",
+      "+.talkingdata.com",
+      "+.tendcloud.com",
       "controlplane.tailscale.com",
       "+.lan",
       "+.local",
