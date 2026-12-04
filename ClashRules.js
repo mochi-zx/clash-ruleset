@@ -50,10 +50,78 @@ function main(config, profileName) {
   // ===========================================================================
   // 3. DNS 设置
   // ===========================================================================
+  // 动态识别订阅自带的「域名 -> 域名」hosts 映射（兼容任意机场轮换中转域名，避免硬编码）
+  const dynamicHostSrcPolicy = {};
+  const dynamicHostDstPolicy = {};
+  const dynamicFakeIpSet = new Set();
+  const isDomainTarget = (val) =>
+    typeof val === "string" &&
+    val.includes(".") &&
+    /[a-zA-Z]/.test(val) &&
+    !val.includes(":") &&
+    !val.includes("/");
+
+  if (config.hosts && typeof config.hosts === "object") {
+    for (const [rawSrc, rawDst] of Object.entries(config.hosts)) {
+      const src = rawSrc.trim();
+      if (!src) continue;
+      const dstList = Array.isArray(rawDst) ? rawDst : [rawDst];
+      let hasDomainDst = false;
+      for (const item of dstList) {
+        const dst = typeof item === "string" ? item.trim() : "";
+        if (isDomainTarget(dst)) {
+          hasDomainDst = true;
+          dynamicHostDstPolicy[dst] = ["223.5.5.5", "119.29.29.29"];
+          dynamicFakeIpSet.add(dst);
+        }
+      }
+      if (hasDomainDst) {
+        dynamicHostSrcPolicy[src] = ["udp://127.0.0.1:17874"];
+        dynamicFakeIpSet.add(src);
+      }
+    }
+  }
+
+  const baseNameserverPolicy = {
+    "vpn-jd.tendcloud.com": ["223.5.5.5", "119.29.29.29"],
+    "+.tenddata.com": ["system"],
+    "+.talkingdata.com": ["system"],
+    "+.tendcloud.com": ["system"]
+  };
+  for (const [domain, servers] of Object.entries(dynamicHostDstPolicy)) {
+    if (!Object.prototype.hasOwnProperty.call(baseNameserverPolicy, domain)) {
+      baseNameserverPolicy[domain] = servers;
+    }
+  }
+
+  const baseFakeIpFilter = [
+    "+.tenddata.com",
+    "+.talkingdata.com",
+    "+.tendcloud.com",
+    "controlplane.tailscale.com",
+    "+.lan",
+    "+.local",
+    "+.localhost",
+    "time.*.com",
+    "time.*.gov",
+    "pool.ntp.org",
+    "+.push.apple.com",
+    "captive.apple.com",
+    "mesu.apple.com",
+    "swscan.apple.com"
+  ];
+  for (const domain of dynamicFakeIpSet) {
+    if (!baseFakeIpFilter.includes(domain)) {
+      baseFakeIpFilter.push(domain);
+    }
+  }
+
   config.dns = {
     enable: true,
+    listen: "127.0.0.1:17874",
     ipv6: false,
     "enhanced-mode": "fake-ip",
+    "use-hosts": true,
     "use-system-hosts": true,
     nameserver: [
       "https://dns.google/dns-query#美国节点",
@@ -61,30 +129,13 @@ function main(config, profileName) {
     ],
     "default-nameserver": ["223.5.5.5", "119.29.29.29"],
     "proxy-server-nameserver": ["223.5.5.5", "119.29.29.29"],
+    ...(Object.keys(dynamicHostSrcPolicy).length > 0
+      ? { "proxy-server-nameserver-policy": dynamicHostSrcPolicy }
+      : {}),
     "direct-nameserver": ["223.5.5.5", "119.29.29.29"],
     "direct-nameserver-follow-policy": true,
-    "nameserver-policy": {
-      "vpn-jd.tendcloud.com": ["223.5.5.5", "119.29.29.29"],
-      "+.tenddata.com": ["system"],
-      "+.talkingdata.com": ["system"],
-      "+.tendcloud.com": ["system"]
-    },
-    "fake-ip-filter": [
-      "+.tenddata.com",
-      "+.talkingdata.com",
-      "+.tendcloud.com",
-      "controlplane.tailscale.com",
-      "+.lan",
-      "+.local",
-      "+.localhost",
-      "time.*.com",
-      "time.*.gov",
-      "pool.ntp.org",
-      "+.push.apple.com",
-      "captive.apple.com",
-      "mesu.apple.com",
-      "swscan.apple.com"
-    ]
+    "nameserver-policy": baseNameserverPolicy,
+    "fake-ip-filter": baseFakeIpFilter
   };
 
   // ===========================================================================

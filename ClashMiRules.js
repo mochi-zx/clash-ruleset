@@ -33,60 +33,101 @@ function main(config) {
   // ===========================================================================
   // 2. DNS 设置（国内 DoH + nameserver-policy + fallback，避免 iOS 启动死锁）
   // ===========================================================================
+  // 动态识别订阅自带的「域名 -> 域名」hosts 映射（纯 ES5，兼容任意机场轮换中转域名）
+  var miDomesticDoh = [
+    "https://dns.alidns.com/dns-query",
+    "https://doh.pub/dns-query"
+  ];
+  var miHostSrcPolicy = {};
+  var miHasHostSrcPolicy = false;
+  var miNameserverPolicy = {};
+  var miFakeIpFilter = [
+    "+.lan",
+    "+.local",
+    "+.localhost",
+    "+.home.arpa",
+    "time.*.com",
+    "time.*.gov",
+    "pool.ntp.org",
+    "+.push.apple.com",
+    "mesu.apple.com",
+    "swscan.apple.com",
+    "captive.apple.com",
+    "connectivitycheck.gstatic.com",
+    "connectivitycheck.android.com",
+    "www.msftconnecttest.com",
+    "www.msftncsi.com"
+  ];
+
+  function isDomainHostTarget(val) {
+    return typeof val === "string" &&
+      val.indexOf(".") !== -1 &&
+      /[a-zA-Z]/.test(val) &&
+      val.indexOf(":") === -1 &&
+      val.indexOf("/") === -1;
+  }
+
+  function pushUnique(arr, item) {
+    if (arr.indexOf(item) === -1) {
+      arr.push(item);
+    }
+  }
+
+  if (config["hosts"] && typeof config["hosts"] === "object") {
+    var rawHosts = config["hosts"];
+    for (var rawHostKey in rawHosts) {
+      if (!Object.prototype.hasOwnProperty.call(rawHosts, rawHostKey)) {
+        continue;
+      }
+      var hostSrc = rawHostKey.replace(/^\s+|\s+$/g, "");
+      if (!hostSrc) {
+        continue;
+      }
+      var rawTarget = rawHosts[rawHostKey];
+      var targetList = Array.isArray(rawTarget) ? rawTarget : [rawTarget];
+      var hasDomainDst = false;
+      for (var t = 0; t < targetList.length; t++) {
+        var hostDst = typeof targetList[t] === "string"
+          ? targetList[t].replace(/^\s+|\s+$/g, "")
+          : "";
+        if (isDomainHostTarget(hostDst)) {
+          hasDomainDst = true;
+          miNameserverPolicy[hostDst] = miDomesticDoh.slice();
+          pushUnique(miFakeIpFilter, hostDst);
+        }
+      }
+      if (hasDomainDst) {
+        miHostSrcPolicy[hostSrc] = ["udp://127.0.0.1:53"];
+        miHasHostSrcPolicy = true;
+        pushUnique(miFakeIpFilter, hostSrc);
+      }
+    }
+  }
+
+  miNameserverPolicy["geosite:cn"] = miDomesticDoh.slice();
+  miNameserverPolicy["geosite:private"] = miDomesticDoh.slice();
+  miNameserverPolicy["geolocation-!cn"] = [
+    "https://cloudflare-dns.com/dns-query",
+    "https://dns.google/dns-query"
+  ];
+
   config["dns"] = {
     "enable": true,
     "listen": "0.0.0.0:53",
     "prefer-h3": false,
     "ipv6": false,
     "enhanced-mode": "fake-ip",
+    "use-hosts": true,
     "fake-ip-range": "172.19.0.1/16",
-    "fake-ip-filter": [
-      "+.lan",
-      "+.local",
-      "+.localhost",
-      "+.home.arpa",
-      "time.*.com",
-      "time.*.gov",
-      "pool.ntp.org",
-      "+.push.apple.com",
-      "mesu.apple.com",
-      "swscan.apple.com",
-      "captive.apple.com",
-      "connectivitycheck.gstatic.com",
-      "connectivitycheck.android.com",
-      "www.msftconnecttest.com",
-      "www.msftncsi.com"
-    ],
+    "fake-ip-filter": miFakeIpFilter,
     "default-nameserver": [
       "223.5.5.5",
       "119.29.29.29"
     ],
-    "nameserver": [
-      "https://dns.alidns.com/dns-query",
-      "https://doh.pub/dns-query"
-    ],
-    "nameserver-policy": {
-      "geosite:cn": [
-        "https://dns.alidns.com/dns-query",
-        "https://doh.pub/dns-query"
-      ],
-      "geosite:private": [
-        "https://dns.alidns.com/dns-query",
-        "https://doh.pub/dns-query"
-      ],
-      "geolocation-!cn": [
-        "https://cloudflare-dns.com/dns-query",
-        "https://dns.google/dns-query"
-      ]
-    },
-    "proxy-server-nameserver": [
-      "https://dns.alidns.com/dns-query",
-      "https://doh.pub/dns-query"
-    ],
-    "direct-nameserver": [
-      "https://dns.alidns.com/dns-query",
-      "https://doh.pub/dns-query"
-    ],
+    "nameserver": miDomesticDoh.slice(),
+    "nameserver-policy": miNameserverPolicy,
+    "proxy-server-nameserver": miDomesticDoh.slice(),
+    "direct-nameserver": miDomesticDoh.slice(),
     "fallback": [
       "https://cloudflare-dns.com/dns-query",
       "https://dns.google/dns-query"
@@ -110,6 +151,10 @@ function main(config) {
       ]
     }
   };
+
+  if (miHasHostSrcPolicy) {
+    config["dns"]["proxy-server-nameserver-policy"] = miHostSrcPolicy;
+  }
 
   // ===========================================================================
   // 3. TUN 设置（适配 iOS Clash Mi）

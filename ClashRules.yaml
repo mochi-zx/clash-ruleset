@@ -131,8 +131,10 @@ rule-providers:
 # ==============================================================================
 dns:
   enable: true
+  listen: 127.0.0.1:17874
   ipv6: false
   enhanced-mode: fake-ip
+  use-hosts: true
   use-system-hosts: true
   nameserver:
     - "https://dns.google/dns-query#美国节点"
