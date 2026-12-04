@@ -330,6 +330,8 @@ function main(config, profileName) {
     "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,美国节点",
     "DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,美国节点",
     "DOMAIN-SUFFIX,autopush-cloudcode-pa.googleapis.com,美国节点",
+    "DOMAIN-SUFFIX,aicode.googleapis.com,美国节点",
+    "DOMAIN-SUFFIX,jetski-webchannel.googleapis.com,美国节点",
     "DOMAIN-SUFFIX,gemini.google.com,美国节点",
     "DOMAIN,aistudio.google.com,美国节点",
     "DOMAIN,ai.google.dev,美国节点",
