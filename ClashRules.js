@@ -162,6 +162,7 @@ function main(config, profileName) {
 
   // ===========================================================================
   // 5. 代理组（Proxy Groups：美国 / 日本 / 新加坡 / 台湾）
+  //    美国节点采用 fallback（美国高倍 >1x 优先，美国常规兜底），其余地区保持 url-test
   // ===========================================================================
   const urlTestBase = {
     type: "url-test",
@@ -173,6 +174,105 @@ function main(config, profileName) {
     "max-failed-times": 3,
     "expected-status": 204
   };
+
+  const US_CORE = String.raw`🇺🇸|美国|美國|United States|USA|\bUS\b`;
+  const HIGH_MULT_CORE = String.raw`(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))`;
+  const US_FILTER = `(?i)(${US_CORE})`;
+  const HIGH_MULT_FILTER = `(?i)${HIGH_MULT_CORE}`;
+  const US_HIGH_FILTER = `(?i)(?:(?:${US_CORE}).*?${HIGH_MULT_CORE}|${HIGH_MULT_CORE}.*?(?:${US_CORE}))`;
+
+  const usHighGroup = {
+    name: "美国高倍",
+    ...urlTestBase,
+    url: "https://www.google.com/generate_204",
+    filter: US_HIGH_FILTER,
+    hidden: true
+  };
+  const usNormalGroup = {
+    name: "美国常规",
+    ...urlTestBase,
+    filter: US_FILTER,
+    "exclude-filter": HIGH_MULT_FILTER,
+    hidden: true
+  };
+
+  const rawProxyNames = Array.isArray(config.proxies)
+    ? config.proxies.map((p) => (p && typeof p.name === "string" ? p.name : "")).filter(Boolean)
+    : [];
+
+  let usGroups;
+  if (rawProxyNames.length > 0) {
+    const usRe = new RegExp(`(?:${US_CORE})`, "i");
+    const highRe = new RegExp(HIGH_MULT_CORE, "i");
+    const usAll = rawProxyNames.filter((n) => usRe.test(n));
+    const hasUsHigh = usAll.some((n) => highRe.test(n));
+    const hasUsNormal = usAll.some((n) => !highRe.test(n));
+
+    if (hasUsHigh && hasUsNormal) {
+      usGroups = [
+        {
+          name: "美国节点",
+          type: "fallback",
+          proxies: ["美国高倍", "美国常规"],
+          url: "https://www.google.com/generate_204",
+          interval: 300,
+          lazy: true
+        },
+        usHighGroup,
+        usNormalGroup
+      ];
+    } else if (hasUsHigh) {
+      usGroups = [
+        {
+          name: "美国节点",
+          type: "fallback",
+          proxies: ["美国高倍"],
+          url: "https://www.google.com/generate_204",
+          interval: 300,
+          lazy: true
+        },
+        usHighGroup
+      ];
+    } else if (hasUsNormal) {
+      usGroups = [
+        {
+          name: "美国节点",
+          type: "fallback",
+          proxies: ["美国常规"],
+          url: "https://www.google.com/generate_204",
+          interval: 300,
+          lazy: true
+        },
+        usNormalGroup
+      ];
+    } else {
+      usGroups = [
+        {
+          name: "美国节点",
+          type: "fallback",
+          proxies: ["美国高倍", "美国常规"],
+          url: "https://www.google.com/generate_204",
+          interval: 300,
+          lazy: true
+        },
+        usHighGroup,
+        usNormalGroup
+      ];
+    }
+  } else {
+    usGroups = [
+      {
+        name: "美国节点",
+        type: "fallback",
+        proxies: ["美国高倍", "美国常规"],
+        url: "https://www.google.com/generate_204",
+        interval: 300,
+        lazy: true
+      },
+      usHighGroup,
+      usNormalGroup
+    ];
+  }
 
   config["proxy-groups"] = [
     {
@@ -186,11 +286,7 @@ function main(config, profileName) {
       filter:
         String.raw`(?i)(🇺🇸|🇯🇵|🇸🇬|🇹🇼|美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\b(US|JP|JPN|SG|SGP|TW|TWN)\b)`
     },
-    {
-      name: "美国节点",
-      ...urlTestBase,
-      filter: String.raw`(?i)(🇺🇸|美国|美國|United States|USA|\bUS\b)`
-    },
+    ...usGroups,
     {
       name: "日新节点",
       ...urlTestBase,

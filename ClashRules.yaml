@@ -228,15 +228,38 @@ proxy-groups:
     expected-status: 204
 
   - name: 美国节点
+    type: fallback
+    proxies:
+      - 美国高倍
+      - 美国常规
+    url: "https://www.google.com/generate_204"
+    interval: 300
+    lazy: true
+
+  - name: 美国高倍
+    type: url-test
+    include-all: true
+    filter: '(?i)(?:(?:🇺🇸|美国|美國|United States|USA|\bUS\b).*?(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))|(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])).*?(?:🇺🇸|美国|美國|United States|USA|\bUS\b))'
+    url: "https://www.google.com/generate_204"
+    interval: 300
+    tolerance: 80
+    lazy: true
+    max-failed-times: 3
+    expected-status: 204
+    hidden: true
+
+  - name: 美国常规
     type: url-test
     include-all: true
     filter: '(?i)(🇺🇸|美国|美國|United States|USA|\bUS\b)'
+    exclude-filter: '(?i)(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))'
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     tolerance: 80
     lazy: true
     max-failed-times: 3
     expected-status: 204
+    hidden: true
 
   - name: 日新节点
     type: url-test

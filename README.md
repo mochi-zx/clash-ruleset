@@ -14,7 +14,7 @@
 ## 分流策略概览
 
 - **`自动选择`**：美 / 日 / 新 / 台四地自动测速择优（`Global` / `proxy` / 兜底默认）
-- **`美国节点`**：核心 AI（OpenAI / Claude / Gemini / Antigravity / Grok / Meta / Cursor）、X / Twitter、Google 全系（不含 YouTube）、Apple Intelligence 与美区 Apple 官网/登录、美区流媒体
+- **`美国节点`**：核心 AI（OpenAI / Claude / Gemini / Antigravity / Grok / Meta / Cursor）、X / Twitter、Google 全系（不含 YouTube）、Apple Intelligence 与美区 Apple 官网/登录、美区流媒体（优先 `>1x` 高倍/家宽节点，其余常规美国节点自动兜底）
 - **`日新节点`**：Copilot、Perplexity、OpenRouter、GitHub、Notion、Telegram、YouTube 等低延迟服务
 - **`台湾节点`**：独立地区分组，可按需手动切换
 - **`DIRECT`**：局域网 / 私网、公司内网（桌面端）、微信、Apple 其余基础服务（App Store / iCloud / 系统更新）、国内域名与 IP

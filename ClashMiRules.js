@@ -289,23 +289,129 @@ function main(config) {
   var RE_US   = /(美国|美國|United States|USA|\bUS\b)/i;
   var RE_JPSG = /(日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b)/i;
   var RE_TW   = /(台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b)/i;
+  var RE_HIGH_MULT = /(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))/i;
 
   var STR_AUTO = "(?i)(美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\\b(US|JP|JPN|SG|SGP|TW|TWN)\\b)";
-  var STR_US   = "(?i)(美国|美國|United States|USA|\\bUS\\b)";
+  var STR_US_CORE = "美国|美國|United States|USA|\\bUS\\b";
+  var STR_US   = "(?i)(" + STR_US_CORE + ")";
+  var STR_HIGH_CORE = "(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\\.[0-9]+)?|1\\.0*[1-9][0-9]*)\\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\\.[0-9]+)?|1\\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\\s*[:：]\\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\\.[0-9]+)?|1\\.0*[1-9][0-9]*)(?:$|[^0-9.]))";
+  var STR_HIGH_MULT = "(?i)" + STR_HIGH_CORE;
+  var STR_US_HIGH = "(?i)(?:(?:" + STR_US_CORE + ").*?" + STR_HIGH_CORE + "|" + STR_HIGH_CORE + ".*?(?:" + STR_US_CORE + "))";
   var STR_JPSG = "(?i)(日本|新加坡|狮城|獅城|Japan|Singapore|\\b(JP|JPN|SG|SGP)\\b)";
   var STR_TW   = "(?i)(台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\\b(TW|TWN)\\b)";
 
-  config["proxy-groups"] = [
+  function createFixedUrlTestGroup(name, nodeList, testUrl, isHidden) {
+    var g = {
+      "name": name,
+      "type": "url-test",
+      "proxies": nodeList,
+      "url": testUrl || "https://www.gstatic.com/generate_204",
+      "interval": 300,
+      "timeout": 5000,
+      "tolerance": 80,
+      "lazy": true,
+      "max-failed-times": 3,
+      "expected-status": 204
+    };
+    if (isHidden) {
+      g["hidden"] = true;
+    }
+    return g;
+  }
+
+  function buildUsGroups() {
+    if (allProxyNames.length > 0) {
+      var usAll = matchNodes(RE_US);
+      if (usAll.length === 0) {
+        return [createFixedUrlTestGroup("美国节点", allProxyNames.slice(), "https://www.gstatic.com/generate_204", false)];
+      }
+      var usHigh = [];
+      var usNormal = [];
+      for (var k = 0; k < usAll.length; k++) {
+        if (RE_HIGH_MULT.test(usAll[k])) {
+          usHigh.push(usAll[k]);
+        } else {
+          usNormal.push(usAll[k]);
+        }
+      }
+      if (usHigh.length > 0 && usNormal.length > 0) {
+        return [
+          {
+            "name": "美国节点",
+            "type": "fallback",
+            "proxies": ["美国高倍", "美国常规"],
+            "url": "https://www.google.com/generate_204",
+            "interval": 300,
+            "timeout": 5000,
+            "lazy": true
+          },
+          createFixedUrlTestGroup("美国高倍", usHigh, "https://www.google.com/generate_204", true),
+          createFixedUrlTestGroup("美国常规", usNormal, "https://www.gstatic.com/generate_204", true)
+        ];
+      }
+      if (usHigh.length > 0) {
+        return [createFixedUrlTestGroup("美国节点", usHigh, "https://www.google.com/generate_204", false)];
+      }
+      return [createFixedUrlTestGroup("美国节点", usNormal, "https://www.gstatic.com/generate_204", false)];
+    }
+
+    return [
+      {
+        "name": "美国节点",
+        "type": "fallback",
+        "proxies": ["美国高倍", "美国常规"],
+        "url": "https://www.google.com/generate_204",
+        "interval": 300,
+        "timeout": 5000,
+        "lazy": true
+      },
+      {
+        "name": "美国高倍",
+        "type": "url-test",
+        "include-all": true,
+        "filter": STR_US_HIGH,
+        "url": "https://www.google.com/generate_204",
+        "interval": 300,
+        "timeout": 5000,
+        "tolerance": 80,
+        "lazy": true,
+        "max-failed-times": 3,
+        "expected-status": 204,
+        "hidden": true
+      },
+      {
+        "name": "美国常规",
+        "type": "url-test",
+        "include-all": true,
+        "filter": STR_US,
+        "exclude-filter": STR_HIGH_MULT,
+        "url": "https://www.gstatic.com/generate_204",
+        "interval": 300,
+        "timeout": 5000,
+        "tolerance": 80,
+        "lazy": true,
+        "max-failed-times": 3,
+        "expected-status": 204,
+        "hidden": true
+      }
+    ];
+  }
+
+  var proxyGroups = [
     {
       "name": "Proxy",
       "type": "select",
       "proxies": ["自动选择", "美国节点", "日新节点", "台湾节点", "DIRECT"]
     },
-    createUrlTestGroup("自动选择", RE_AUTO, STR_AUTO),
-    createUrlTestGroup("美国节点", RE_US,   STR_US),
-    createUrlTestGroup("日新节点", RE_JPSG, STR_JPSG),
-    createUrlTestGroup("台湾节点", RE_TW,   STR_TW)
+    createUrlTestGroup("自动选择", RE_AUTO, STR_AUTO)
   ];
+  var usGroupList = buildUsGroups();
+  for (var u = 0; u < usGroupList.length; u++) {
+    proxyGroups.push(usGroupList[u]);
+  }
+  proxyGroups.push(createUrlTestGroup("日新节点", RE_JPSG, STR_JPSG));
+  proxyGroups.push(createUrlTestGroup("台湾节点", RE_TW,   STR_TW));
+  config["proxy-groups"] = proxyGroups;
 
   // ===========================================================================
   // 7. 分流规则（按优先级从高到低排列）
