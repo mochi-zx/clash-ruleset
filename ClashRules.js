@@ -388,13 +388,17 @@ function main(config, profileName) {
     "PROCESS-NAME,Grok Bot Helper,美国节点",
     "PROCESS-NAME,grok,美国节点",
 
-    // 多模型工作台（Paseo / Orca）
+    // 多模型工作台（Paseo / Orca / T3 Code）
     "PROCESS-NAME,Paseo,美国节点",
     "PROCESS-NAME,Paseo Helper,美国节点",
     "PROCESS-NAME,Orca,美国节点",
     "PROCESS-NAME,Orca Helper,美国节点",
     "PROCESS-NAME,orca-sidecar,美国节点",
     "PROCESS-NAME,orca-provider-exec,美国节点",
+    "PROCESS-NAME,T3 Code,美国节点",
+    "PROCESS-NAME,T3 Code Helper,美国节点",
+    "PROCESS-NAME,T3 Code (Beta),美国节点",
+    "PROCESS-NAME,T3 Code (Beta) Helper,美国节点",
 
     // -------------------------------------------------------------------------
     // 6.5 核心 AI 与美区风控服务 -> 美国节点
