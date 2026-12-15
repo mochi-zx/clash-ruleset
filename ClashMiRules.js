@@ -6,8 +6,7 @@ function main(config) {
   //   - 美国纯净：>1x 高倍/家宽优先（1000ms 超时切常规兜底），专供 Claude 与 Gemini / Antigravity
   //   - 美国节点：<=1x 常规优先、高倍兜底，供 OpenAI、Meta、X / Twitter / Grok、Cursor、
   //               Google 全系（不含 YouTube）、Apple Intelligence 与美区 Apple 官网/登录
-  //   - 日新节点：<=1x 优先、>1x 高倍兜底，供 Copilot、Perplexity、OpenRouter、GitHub、Notion、Telegram、YouTube
-  //   - 台湾节点：<=1x 优先、>1x 高倍兜底，独立地区分组，可手动切换
+  //   - 亚太节点：日 / 新 / 台 <=1x 优先、>1x 高倍兜底，供 Copilot、Perplexity、OpenRouter、GitHub、Notion、Telegram、YouTube
   //   - DIRECT  ：局域网 / 私网、微信、Apple 其余基础服务、国内域名与 IP
   // ===========================================================================
 
@@ -275,8 +274,7 @@ function main(config) {
 
   var RE_AUTO = /(美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\b(US|JP|JPN|SG|SGP|TW|TWN)\b)/i;
   var RE_US   = /(美国|美國|United States|USA|\bUS\b)/i;
-  var RE_JPSG = /(日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b)/i;
-  var RE_TW   = /(台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b)/i;
+  var RE_APAC = /(日本|新加坡|狮城|獅城|台湾|台灣|臺灣|Japan|Singapore|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(JP|JPN|SG|SGP|TW|TWN)\b)/i;
   var RE_HIGH_MULT = /(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))/i;
 
   var STR_AUTO_CORE = "美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\\b(US|JP|JPN|SG|SGP|TW|TWN)\\b";
@@ -289,10 +287,8 @@ function main(config) {
     return "(?i)(?:(?:" + coreStr + ").*?" + STR_HIGH_CORE + "|" + STR_HIGH_CORE + ".*?(?:" + coreStr + "))";
   }
   var STR_US_HIGH = makeRegionHighStr(STR_US_CORE);
-  var STR_JPSG_CORE = "日本|新加坡|狮城|獅城|Japan|Singapore|\\b(JP|JPN|SG|SGP)\\b";
-  var STR_JPSG = "(?i)(" + STR_JPSG_CORE + ")";
-  var STR_TW_CORE = "台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\\b(TW|TWN)\\b";
-  var STR_TW   = "(?i)(" + STR_TW_CORE + ")";
+  var STR_APAC_CORE = "日本|新加坡|狮城|獅城|台湾|台灣|臺灣|Japan|Singapore|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\\b(JP|JPN|SG|SGP|TW|TWN)\\b";
+  var STR_APAC = "(?i)(" + STR_APAC_CORE + ")";
 
   function createFixedUrlTestGroup(name, nodeList, testUrl, timeoutMs, isHidden) {
     var group = {
@@ -479,13 +475,12 @@ function main(config) {
     {
       "name": "Proxy",
       "type": "select",
-      "proxies": ["自动选择", "美国节点", "美国纯净", "日新节点", "台湾节点", "DIRECT"]
+      "proxies": ["自动选择", "美国节点", "美国纯净", "亚太节点", "DIRECT"]
     }
   ];
   pushGroups(proxyGroups, buildRegionFallbackGroups("自动选择", "自动常规", "自动高倍", RE_AUTO, STR_AUTO_CORE, STR_AUTO, true));
   pushGroups(proxyGroups, buildUsGroups());
-  pushGroups(proxyGroups, buildRegionFallbackGroups("日新节点", "日新常规", "日新高倍", RE_JPSG, STR_JPSG_CORE, STR_JPSG, false));
-  pushGroups(proxyGroups, buildRegionFallbackGroups("台湾节点", "台湾常规", "台湾高倍", RE_TW,   STR_TW_CORE,   STR_TW,   false));
+  pushGroups(proxyGroups, buildRegionFallbackGroups("亚太节点", "亚太常规", "亚太高倍", RE_APAC, STR_APAC_CORE, STR_APAC, false));
   config["proxy-groups"] = proxyGroups;
 
   // ===========================================================================
@@ -601,19 +596,19 @@ function main(config) {
     "DOMAIN-SUFFIX,cursor.sh,美国节点",
 
     // -------------------------------------------------------------------------
-    // 7.5 低延迟开发与常用海外服务 -> 日新节点
+    // 7.5 低延迟开发与常用海外服务 -> 亚太节点（日 / 新 / 台）
     // -------------------------------------------------------------------------
-    "RULE-SET,Copilot,日新节点",
-    "DOMAIN-SUFFIX,githubcopilot.com,日新节点",
-    "DOMAIN-SUFFIX,perplexity.ai,日新节点",
-    "DOMAIN-SUFFIX,pplx.ai,日新节点",
-    "DOMAIN-SUFFIX,openrouter.ai,日新节点",
-    "RULE-SET,GitHub,日新节点",
-    "RULE-SET,Notion,日新节点",
-    "RULE-SET,Telegram,日新节点",
-    "RULE-SET,YouTube,日新节点",
+    "RULE-SET,Copilot,亚太节点",
+    "DOMAIN-SUFFIX,githubcopilot.com,亚太节点",
+    "DOMAIN-SUFFIX,perplexity.ai,亚太节点",
+    "DOMAIN-SUFFIX,pplx.ai,亚太节点",
+    "DOMAIN-SUFFIX,openrouter.ai,亚太节点",
+    "RULE-SET,GitHub,亚太节点",
+    "RULE-SET,Notion,亚太节点",
+    "RULE-SET,Telegram,亚太节点",
+    "RULE-SET,YouTube,亚太节点",
 
-    // Google 全系服务 -> 美国节点（置于 YouTube 之后、Global 之前，保证 YouTube 走日新且其余 Google 全部走美国）
+    // Google 全系服务 -> 美国节点（置于 YouTube 之后、Global 之前，保证 YouTube 走亚太且其余 Google 全部走美国）
     "RULE-SET,Google,美国节点",
     "DOMAIN-SUFFIX,google.com,美国节点",
     "DOMAIN-SUFFIX,gmail.com,美国节点",

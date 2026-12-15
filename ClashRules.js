@@ -165,7 +165,7 @@ function main(config, profileName) {
   //    - 美国纯净：fallback（美国高倍 >1x 优先，1000ms 超时切美国常规兜底），专供 Claude 与 Gemini / Antigravity
   //    - 美国节点：fallback（美国常规 <=1x 优先，美国高倍兜底），供其余美区 AI、常规美区与 Google 全系
   //    - 自动选择：fallback（<=1x 常规优先，>1x 高倍兜底，内部子组隐藏）
-  //    - 日新节点 / 台湾节点：fallback（<=1x 常规优先，>1x 高倍兜底，子组可见便于查看延迟）
+  //    - 亚太节点（日 / 新 / 台）：fallback（<=1x 常规优先，>1x 高倍兜底，子组可见便于查看延迟）
   // ===========================================================================
   const urlTestBase = {
     type: "url-test",
@@ -180,13 +180,11 @@ function main(config, profileName) {
 
   const US_CORE = String.raw`🇺🇸|美国|美國|United States|USA|\bUS\b`;
   const AUTO_CORE = String.raw`🇺🇸|🇯🇵|🇸🇬|🇹🇼|美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\b(US|JP|JPN|SG|SGP|TW|TWN)\b`;
-  const JPSG_CORE = String.raw`🇯🇵|🇸🇬|日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b`;
-  const TW_CORE = String.raw`🇹🇼|台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b`;
+  const APAC_CORE = String.raw`🇯🇵|🇸🇬|🇹🇼|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|Japan|Singapore|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(JP|JPN|SG|SGP|TW|TWN)\b`;
   const HIGH_MULT_CORE = String.raw`(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))`;
   const US_FILTER = `(?i)(${US_CORE})`;
   const AUTO_FILTER = `(?i)(${AUTO_CORE})`;
-  const JPSG_FILTER = `(?i)(${JPSG_CORE})`;
-  const TW_FILTER = `(?i)(${TW_CORE})`;
+  const APAC_FILTER = `(?i)(${APAC_CORE})`;
   const HIGH_MULT_FILTER = `(?i)${HIGH_MULT_CORE}`;
   const makeRegionHighFilter = (core) =>
     `(?i)(?:(?:${core}).*?${HIGH_MULT_CORE}|${HIGH_MULT_CORE}.*?(?:${core}))`;
@@ -313,12 +311,11 @@ function main(config, profileName) {
     {
       name: "Proxy",
       type: "select",
-      proxies: ["自动选择", "美国节点", "美国纯净", "日新节点", "台湾节点", "DIRECT"]
+      proxies: ["自动选择", "美国节点", "美国纯净", "亚太节点", "DIRECT"]
     },
     ...buildRegionFallbackGroups("自动选择", "自动常规", "自动高倍", AUTO_CORE, AUTO_FILTER, true),
     ...usGroups,
-    ...buildRegionFallbackGroups("日新节点", "日新常规", "日新高倍", JPSG_CORE, JPSG_FILTER, false),
-    ...buildRegionFallbackGroups("台湾节点", "台湾常规", "台湾高倍", TW_CORE, TW_FILTER, false)
+    ...buildRegionFallbackGroups("亚太节点", "亚太常规", "亚太高倍", APAC_CORE, APAC_FILTER, false)
   ];
 
   // ===========================================================================
@@ -487,19 +484,19 @@ function main(config, profileName) {
     "DOMAIN-SUFFIX,cursor.sh,美国节点",
 
     // -------------------------------------------------------------------------
-    // 6.6 低延迟开发与常用海外服务 -> 日新节点
+    // 6.6 低延迟开发与常用海外服务 -> 亚太节点（日 / 新 / 台）
     // -------------------------------------------------------------------------
-    "RULE-SET,Copilot,日新节点",
-    "DOMAIN-SUFFIX,githubcopilot.com,日新节点",
-    "DOMAIN-SUFFIX,perplexity.ai,日新节点",
-    "DOMAIN-SUFFIX,pplx.ai,日新节点",
-    "DOMAIN-SUFFIX,openrouter.ai,日新节点",
-    "RULE-SET,GitHub,日新节点",
-    "RULE-SET,Notion,日新节点",
-    "RULE-SET,Telegram,日新节点",
-    "RULE-SET,YouTube,日新节点",
+    "RULE-SET,Copilot,亚太节点",
+    "DOMAIN-SUFFIX,githubcopilot.com,亚太节点",
+    "DOMAIN-SUFFIX,perplexity.ai,亚太节点",
+    "DOMAIN-SUFFIX,pplx.ai,亚太节点",
+    "DOMAIN-SUFFIX,openrouter.ai,亚太节点",
+    "RULE-SET,GitHub,亚太节点",
+    "RULE-SET,Notion,亚太节点",
+    "RULE-SET,Telegram,亚太节点",
+    "RULE-SET,YouTube,亚太节点",
 
-    // Google 全系服务 -> 美国节点（置于 YouTube 之后、Global 之前，保证 YouTube 走日新且其余 Google 全部走美国）
+    // Google 全系服务 -> 美国节点（置于 YouTube 之后、Global 之前，保证 YouTube 走亚太且其余 Google 全部走美国）
     "RULE-SET,Google,美国节点",
     "DOMAIN-SUFFIX,google.com,美国节点",
     "DOMAIN-SUFFIX,gmail.com,美国节点",

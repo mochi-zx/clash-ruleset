@@ -208,7 +208,7 @@ sniffer:
 #    - 美国纯净：美国高倍 >1x 优先（1000ms 超时切美国常规兜底，专供 Claude 与 Gemini / Antigravity）
 #    - 美国节点：美国常规 <=1x 优先，美国高倍兜底（其余美区 AI、常规美区与 Google 全系）
 #    - 自动选择：<=1x 常规优先，>1x 高倍兜底（内部子组隐藏）
-#    - 日新节点 / 台湾节点：<=1x 常规优先，>1x 高倍兜底（子组可见便于查看延迟）
+#    - 亚太节点（日 / 新 / 台）：<=1x 常规优先，>1x 高倍兜底（子组可见便于查看延迟）
 # ==============================================================================
 proxy-groups:
   - name: Proxy
@@ -217,8 +217,7 @@ proxy-groups:
       - 自动选择
       - 美国节点
       - 美国纯净
-      - 日新节点
-      - 台湾节点
+      - 亚太节点
       - DIRECT
 
   - name: 自动选择
@@ -298,19 +297,19 @@ proxy-groups:
     max-failed-times: 3
     expected-status: 204
 
-  - name: 日新节点
+  - name: 亚太节点
     type: fallback
     proxies:
-      - 日新常规
-      - 日新高倍
+      - 亚太常规
+      - 亚太高倍
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     lazy: true
 
-  - name: 日新常规
+  - name: 亚太常规
     type: url-test
     include-all: true
-    filter: '(?i)(🇯🇵|🇸🇬|日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b)'
+    filter: '(?i)(🇯🇵|🇸🇬|🇹🇼|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|Japan|Singapore|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(JP|JPN|SG|SGP|TW|TWN)\b)'
     exclude-filter: '(?i)(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))'
     url: "https://www.gstatic.com/generate_204"
     interval: 300
@@ -319,42 +318,10 @@ proxy-groups:
     max-failed-times: 3
     expected-status: 204
 
-  - name: 日新高倍
+  - name: 亚太高倍
     type: url-test
     include-all: true
-    filter: '(?i)(?:(?:🇯🇵|🇸🇬|日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b).*?(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))|(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])).*?(?:🇯🇵|🇸🇬|日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b))'
-    url: "https://www.gstatic.com/generate_204"
-    interval: 300
-    tolerance: 80
-    lazy: true
-    max-failed-times: 3
-    expected-status: 204
-
-  - name: 台湾节点
-    type: fallback
-    proxies:
-      - 台湾常规
-      - 台湾高倍
-    url: "https://www.gstatic.com/generate_204"
-    interval: 300
-    lazy: true
-
-  - name: 台湾常规
-    type: url-test
-    include-all: true
-    filter: '(?i)(🇹🇼|台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b)'
-    exclude-filter: '(?i)(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))'
-    url: "https://www.gstatic.com/generate_204"
-    interval: 300
-    tolerance: 80
-    lazy: true
-    max-failed-times: 3
-    expected-status: 204
-
-  - name: 台湾高倍
-    type: url-test
-    include-all: true
-    filter: '(?i)(?:(?:🇹🇼|台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b).*?(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))|(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])).*?(?:🇹🇼|台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b))'
+    filter: '(?i)(?:(?:🇯🇵|🇸🇬|🇹🇼|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|Japan|Singapore|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(JP|JPN|SG|SGP|TW|TWN)\b).*?(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))|(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])).*?(?:🇯🇵|🇸🇬|🇹🇼|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|Japan|Singapore|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(JP|JPN|SG|SGP|TW|TWN)\b))'
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     tolerance: 80
@@ -528,19 +495,19 @@ rules:
   - DOMAIN-SUFFIX,cursor.sh,美国节点
 
   # ----------------------------------------------------------------------------
-  # 6.6 低延迟开发与常用海外服务 -> 日新节点
+  # 6.6 低延迟开发与常用海外服务 -> 亚太节点（日 / 新 / 台）
   # ----------------------------------------------------------------------------
-  - RULE-SET,Copilot,日新节点
-  - DOMAIN-SUFFIX,githubcopilot.com,日新节点
-  - DOMAIN-SUFFIX,perplexity.ai,日新节点
-  - DOMAIN-SUFFIX,pplx.ai,日新节点
-  - DOMAIN-SUFFIX,openrouter.ai,日新节点
-  - RULE-SET,GitHub,日新节点
-  - RULE-SET,Notion,日新节点
-  - RULE-SET,Telegram,日新节点
-  - RULE-SET,YouTube,日新节点
+  - RULE-SET,Copilot,亚太节点
+  - DOMAIN-SUFFIX,githubcopilot.com,亚太节点
+  - DOMAIN-SUFFIX,perplexity.ai,亚太节点
+  - DOMAIN-SUFFIX,pplx.ai,亚太节点
+  - DOMAIN-SUFFIX,openrouter.ai,亚太节点
+  - RULE-SET,GitHub,亚太节点
+  - RULE-SET,Notion,亚太节点
+  - RULE-SET,Telegram,亚太节点
+  - RULE-SET,YouTube,亚太节点
 
-  # Google 全系服务 -> 美国节点（置于 YouTube 之后、Global 之前，保证 YouTube 走日新且其余 Google 全部走美国）
+  # Google 全系服务 -> 美国节点（置于 YouTube 之后、Global 之前，保证 YouTube 走亚太且其余 Google 全部走美国）
   - RULE-SET,Google,美国节点
   - DOMAIN-SUFFIX,google.com,美国节点
   - DOMAIN-SUFFIX,gmail.com,美国节点
