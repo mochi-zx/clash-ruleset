@@ -164,7 +164,8 @@ function main(config, profileName) {
   // 5. 代理组（Proxy Groups：美国 / 日本 / 新加坡 / 台湾）
   //    - 美国纯净：fallback（美国高倍 >1x 优先，1000ms 超时切美国常规兜底），专供 Claude 与 Gemini / Antigravity
   //    - 美国节点：fallback（美国常规 <=1x 优先，美国高倍兜底），供其余美区 AI、常规美区与 Google 全系
-  //    - 自动选择 / 日新节点 / 台湾节点：fallback（<=1x 常规优先，>1x 高倍兜底，内部子组隐藏）
+  //    - 自动选择：fallback（<=1x 常规优先，>1x 高倍兜底，内部子组隐藏）
+  //    - 日新节点 / 台湾节点：fallback（<=1x 常规优先，>1x 高倍兜底，子组可见便于查看延迟）
   // ===========================================================================
   const urlTestBase = {
     type: "url-test",
@@ -210,20 +211,20 @@ function main(config, profileName) {
     : [];
   const highRe = new RegExp(HIGH_MULT_CORE, "i");
 
-  const buildRegionFallbackGroups = (name, normalName, highName, corePattern, filterStr) => {
+  const buildRegionFallbackGroups = (name, normalName, highName, corePattern, filterStr, hideChildren = false) => {
     const highFilter = makeRegionHighFilter(corePattern);
     const normalGroup = {
       name: normalName,
       ...urlTestBase,
       filter: filterStr,
       "exclude-filter": HIGH_MULT_FILTER,
-      hidden: true
+      ...(hideChildren ? { hidden: true } : {})
     };
     const highGroup = {
       name: highName,
       ...urlTestBase,
       filter: highFilter,
-      hidden: true
+      ...(hideChildren ? { hidden: true } : {})
     };
     const makeFallback = (proxies) => ({
       name,
@@ -314,10 +315,10 @@ function main(config, profileName) {
       type: "select",
       proxies: ["自动选择", "美国节点", "美国纯净", "日新节点", "台湾节点", "DIRECT"]
     },
-    ...buildRegionFallbackGroups("自动选择", "自动常规", "自动高倍", AUTO_CORE, AUTO_FILTER),
+    ...buildRegionFallbackGroups("自动选择", "自动常规", "自动高倍", AUTO_CORE, AUTO_FILTER, true),
     ...usGroups,
-    ...buildRegionFallbackGroups("日新节点", "日新常规", "日新高倍", JPSG_CORE, JPSG_FILTER),
-    ...buildRegionFallbackGroups("台湾节点", "台湾常规", "台湾高倍", TW_CORE, TW_FILTER)
+    ...buildRegionFallbackGroups("日新节点", "日新常规", "日新高倍", JPSG_CORE, JPSG_FILTER, false),
+    ...buildRegionFallbackGroups("台湾节点", "台湾常规", "台湾高倍", TW_CORE, TW_FILTER, false)
   ];
 
   // ===========================================================================

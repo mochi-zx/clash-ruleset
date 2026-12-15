@@ -16,8 +16,8 @@
 - **`自动选择`**：美 / 日 / 新 / 台四地自动测速择优（`≤1x` 常规优先、`>1x` 高倍隐藏兜底；`Global` / `proxy` / 兜底默认）
 - **`美国纯净`**：优先 `>1x` 高倍/家宽节点（超时红线 `1000ms`，小火箭 `1s`），超时或不可用时自动切至美国常规节点兜底；仅保留 Claude 与 Gemini / Antigravity 相关服务（含桌面端进程与核心域名）
 - **`美国节点`**：优先 `≤1x` 常规美国节点、高倍节点自动兜底；供 OpenAI / Codex、Meta / Muse、X / Twitter / Grok、Cursor、多模型工作台其余流量、Apple Intelligence 与美区 Apple 官网/登录、Google 全系常规服务（不含 YouTube）、Instagram / Facebook、美区流媒体与 PayPal 等美区服务
-- **`日新节点`**：`≤1x` 常规日新节点优先、`>1x` 高倍隐藏兜底，供 Copilot、Perplexity、OpenRouter、GitHub、Notion、Telegram、YouTube 等低延迟服务
-- **`台湾节点`**：`≤1x` 常规台湾节点优先、`>1x` 高倍隐藏兜底，独立地区分组，可按需手动切换
+- **`日新节点`**：`≤1x` 常规日新节点优先、`>1x` 高倍兜底，供 Copilot、Perplexity、OpenRouter、GitHub、Notion、Telegram、YouTube 等低延迟服务
+- **`台湾节点`**：`≤1x` 常规台湾节点优先、`>1x` 高倍兜底，独立地区分组，可按需手动切换
 - **`DIRECT`**：局域网 / 私网、公司内网（桌面端）、微信、Apple 其余基础服务（App Store / iCloud / 系统更新）、国内域名与 IP
 
 ## 端侧说明

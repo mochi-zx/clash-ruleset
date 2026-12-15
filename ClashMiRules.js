@@ -6,8 +6,8 @@ function main(config) {
   //   - 美国纯净：>1x 高倍/家宽优先（1000ms 超时切常规兜底），专供 Claude 与 Gemini / Antigravity
   //   - 美国节点：<=1x 常规优先、高倍兜底，供 OpenAI、Meta、X / Twitter / Grok、Cursor、
   //               Google 全系（不含 YouTube）、Apple Intelligence 与美区 Apple 官网/登录
-  //   - 日新节点：<=1x 优先、>1x 高倍隐藏兜底，供 Copilot、Perplexity、OpenRouter、GitHub、Notion、Telegram、YouTube
-  //   - 台湾节点：<=1x 优先、>1x 高倍隐藏兜底，独立地区分组，可手动切换
+  //   - 日新节点：<=1x 优先、>1x 高倍兜底，供 Copilot、Perplexity、OpenRouter、GitHub、Notion、Telegram、YouTube
+  //   - 台湾节点：<=1x 优先、>1x 高倍兜底，独立地区分组，可手动切换
   //   - DIRECT  ：局域网 / 私网、微信、Apple 其余基础服务、国内域名与 IP
   // ===========================================================================
 
@@ -325,7 +325,7 @@ function main(config) {
     };
   }
 
-  function buildRegionFallbackGroups(name, normalName, highName, regex, coreStr, filterStr) {
+  function buildRegionFallbackGroups(name, normalName, highName, regex, coreStr, filterStr, hideChildren) {
     if (allProxyNames.length > 0) {
       var matched = matchNodes(regex);
       if (matched.length === 0) {
@@ -343,8 +343,8 @@ function main(config) {
       if (normalList.length > 0 && highList.length > 0) {
         return [
           createFallbackGroup(name, [normalName, highName], "https://www.gstatic.com/generate_204", 5000),
-          createFixedUrlTestGroup(normalName, normalList, "https://www.gstatic.com/generate_204", 5000, true),
-          createFixedUrlTestGroup(highName, highList, "https://www.gstatic.com/generate_204", 5000, true)
+          createFixedUrlTestGroup(normalName, normalList, "https://www.gstatic.com/generate_204", 5000, !!hideChildren),
+          createFixedUrlTestGroup(highName, highList, "https://www.gstatic.com/generate_204", 5000, !!hideChildren)
         ];
       }
       if (normalList.length > 0) {
@@ -353,37 +353,42 @@ function main(config) {
       return [createFixedUrlTestGroup(name, highList, "https://www.gstatic.com/generate_204")];
     }
 
+    var normalFallbackGroup = {
+      "name": normalName,
+      "type": "url-test",
+      "include-all": true,
+      "filter": filterStr,
+      "exclude-filter": STR_HIGH_MULT,
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": 300,
+      "timeout": 5000,
+      "tolerance": 80,
+      "lazy": true,
+      "max-failed-times": 3,
+      "expected-status": 204
+    };
+    var highFallbackGroup = {
+      "name": highName,
+      "type": "url-test",
+      "include-all": true,
+      "filter": makeRegionHighStr(coreStr),
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": 300,
+      "timeout": 5000,
+      "tolerance": 80,
+      "lazy": true,
+      "max-failed-times": 3,
+      "expected-status": 204
+    };
+    if (hideChildren) {
+      normalFallbackGroup["hidden"] = true;
+      highFallbackGroup["hidden"] = true;
+    }
+
     return [
       createFallbackGroup(name, [normalName, highName], "https://www.gstatic.com/generate_204", 5000),
-      {
-        "name": normalName,
-        "type": "url-test",
-        "include-all": true,
-        "filter": filterStr,
-        "exclude-filter": STR_HIGH_MULT,
-        "url": "https://www.gstatic.com/generate_204",
-        "interval": 300,
-        "timeout": 5000,
-        "tolerance": 80,
-        "lazy": true,
-        "max-failed-times": 3,
-        "expected-status": 204,
-        "hidden": true
-      },
-      {
-        "name": highName,
-        "type": "url-test",
-        "include-all": true,
-        "filter": makeRegionHighStr(coreStr),
-        "url": "https://www.gstatic.com/generate_204",
-        "interval": 300,
-        "timeout": 5000,
-        "tolerance": 80,
-        "lazy": true,
-        "max-failed-times": 3,
-        "expected-status": 204,
-        "hidden": true
-      }
+      normalFallbackGroup,
+      highFallbackGroup
     ];
   }
 
@@ -477,10 +482,10 @@ function main(config) {
       "proxies": ["自动选择", "美国节点", "美国纯净", "日新节点", "台湾节点", "DIRECT"]
     }
   ];
-  pushGroups(proxyGroups, buildRegionFallbackGroups("自动选择", "自动常规", "自动高倍", RE_AUTO, STR_AUTO_CORE, STR_AUTO));
+  pushGroups(proxyGroups, buildRegionFallbackGroups("自动选择", "自动常规", "自动高倍", RE_AUTO, STR_AUTO_CORE, STR_AUTO, true));
   pushGroups(proxyGroups, buildUsGroups());
-  pushGroups(proxyGroups, buildRegionFallbackGroups("日新节点", "日新常规", "日新高倍", RE_JPSG, STR_JPSG_CORE, STR_JPSG));
-  pushGroups(proxyGroups, buildRegionFallbackGroups("台湾节点", "台湾常规", "台湾高倍", RE_TW,   STR_TW_CORE,   STR_TW));
+  pushGroups(proxyGroups, buildRegionFallbackGroups("日新节点", "日新常规", "日新高倍", RE_JPSG, STR_JPSG_CORE, STR_JPSG, false));
+  pushGroups(proxyGroups, buildRegionFallbackGroups("台湾节点", "台湾常规", "台湾高倍", RE_TW,   STR_TW_CORE,   STR_TW,   false));
   config["proxy-groups"] = proxyGroups;
 
   // ===========================================================================

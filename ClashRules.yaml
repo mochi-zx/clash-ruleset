@@ -207,7 +207,8 @@ sniffer:
 # 5. 代理组（Proxy Groups：美国 / 日本 / 新加坡 / 台湾）
 #    - 美国纯净：美国高倍 >1x 优先（1000ms 超时切美国常规兜底，专供 Claude 与 Gemini / Antigravity）
 #    - 美国节点：美国常规 <=1x 优先，美国高倍兜底（其余美区 AI、常规美区与 Google 全系）
-#    - 自动选择 / 日新节点 / 台湾节点：<=1x 常规优先，>1x 高倍兜底（内部子组隐藏）
+#    - 自动选择：<=1x 常规优先，>1x 高倍兜底（内部子组隐藏）
+#    - 日新节点 / 台湾节点：<=1x 常规优先，>1x 高倍兜底（子组可见便于查看延迟）
 # ==============================================================================
 proxy-groups:
   - name: Proxy
@@ -317,7 +318,6 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     expected-status: 204
-    hidden: true
 
   - name: 日新高倍
     type: url-test
@@ -329,7 +329,6 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     expected-status: 204
-    hidden: true
 
   - name: 台湾节点
     type: fallback
@@ -351,7 +350,6 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     expected-status: 204
-    hidden: true
 
   - name: 台湾高倍
     type: url-test
@@ -363,7 +361,6 @@ proxy-groups:
     lazy: true
     max-failed-times: 3
     expected-status: 204
-    hidden: true
 
 # ==============================================================================
 # 6. 分流规则（按优先级从高到低排列）
