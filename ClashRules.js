@@ -162,7 +162,9 @@ function main(config, profileName) {
 
   // ===========================================================================
   // 5. 代理组（Proxy Groups：美国 / 日本 / 新加坡 / 台湾）
-  //    美国节点采用 fallback（美国高倍 >1x 优先，美国常规兜底），其余地区保持 url-test
+  //    - 美国纯净：fallback（美国高倍 >1x 优先，美国常规兜底），专供 Claude 与 Gemini / Antigravity
+  //    - 美国节点：fallback（美国常规 <=1x 优先，美国高倍兜底），供其余美区 AI、常规美区与 Google 全系
+  //    - 自动选择 / 日新节点 / 台湾节点：默认排除 >1x 高倍节点（纯高倍订阅自动回退全量）
   // ===========================================================================
   const urlTestBase = {
     type: "url-test",
@@ -176,8 +178,14 @@ function main(config, profileName) {
   };
 
   const US_CORE = String.raw`🇺🇸|美国|美國|United States|USA|\bUS\b`;
+  const AUTO_CORE = String.raw`🇺🇸|🇯🇵|🇸🇬|🇹🇼|美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\b(US|JP|JPN|SG|SGP|TW|TWN)\b`;
+  const JPSG_CORE = String.raw`🇯🇵|🇸🇬|日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b`;
+  const TW_CORE = String.raw`🇹🇼|台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b`;
   const HIGH_MULT_CORE = String.raw`(?:(?:^|[^0-9.])(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)\s*(?:x|×|倍)(?:$|[^0-9A-Za-z_])|(?:^|[^0-9A-Za-z_])(?:x|×)\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.])|倍率\s*[:：]\s*(?:(?:[2-9]|[1-9][0-9]+)(?:\.[0-9]+)?|1\.0*[1-9][0-9]*)(?:$|[^0-9.]))`;
   const US_FILTER = `(?i)(${US_CORE})`;
+  const AUTO_FILTER = `(?i)(${AUTO_CORE})`;
+  const JPSG_FILTER = `(?i)(${JPSG_CORE})`;
+  const TW_FILTER = `(?i)(${TW_CORE})`;
   const HIGH_MULT_FILTER = `(?i)${HIGH_MULT_CORE}`;
   const US_HIGH_FILTER = `(?i)(?:(?:${US_CORE}).*?${HIGH_MULT_CORE}|${HIGH_MULT_CORE}.*?(?:${US_CORE}))`;
 
@@ -185,6 +193,7 @@ function main(config, profileName) {
     name: "美国高倍",
     ...urlTestBase,
     url: "https://www.google.com/generate_204",
+    timeout: 1000,
     filter: US_HIGH_FILTER
   };
   const usNormalGroup = {
@@ -197,76 +206,74 @@ function main(config, profileName) {
   const rawProxyNames = Array.isArray(config.proxies)
     ? config.proxies.map((p) => (p && typeof p.name === "string" ? p.name : "")).filter(Boolean)
     : [];
+  const highRe = new RegExp(HIGH_MULT_CORE, "i");
+
+  const buildRegionGroup = (name, corePattern, filterStr) => {
+    const group = {
+      name,
+      ...urlTestBase,
+      filter: filterStr
+    };
+    if (rawProxyNames.length === 0) {
+      group["exclude-filter"] = HIGH_MULT_FILTER;
+      return group;
+    }
+    const regionRe = new RegExp(`(?:${corePattern})`, "i");
+    const matched = rawProxyNames.filter((n) => regionRe.test(n));
+    if (matched.some((n) => !highRe.test(n))) {
+      group["exclude-filter"] = HIGH_MULT_FILTER;
+    }
+    return group;
+  };
+
+  const makeUsFallback = (name, proxies, timeout) => ({
+    name,
+    type: "fallback",
+    proxies,
+    url: "https://www.google.com/generate_204",
+    interval: 300,
+    ...(timeout ? { timeout } : {}),
+    lazy: true
+  });
 
   let usGroups;
   if (rawProxyNames.length > 0) {
     const usRe = new RegExp(`(?:${US_CORE})`, "i");
-    const highRe = new RegExp(HIGH_MULT_CORE, "i");
     const usAll = rawProxyNames.filter((n) => usRe.test(n));
     const hasUsHigh = usAll.some((n) => highRe.test(n));
     const hasUsNormal = usAll.some((n) => !highRe.test(n));
 
     if (hasUsHigh && hasUsNormal) {
       usGroups = [
-        {
-          name: "美国节点",
-          type: "fallback",
-          proxies: ["美国高倍", "美国常规"],
-          url: "https://www.google.com/generate_204",
-          interval: 300,
-          lazy: true
-        },
+        makeUsFallback("美国纯净", ["美国高倍", "美国常规"], 1000),
+        makeUsFallback("美国节点", ["美国常规", "美国高倍"]),
         usHighGroup,
         usNormalGroup
       ];
     } else if (hasUsHigh) {
       usGroups = [
-        {
-          name: "美国节点",
-          type: "fallback",
-          proxies: ["美国高倍"],
-          url: "https://www.google.com/generate_204",
-          interval: 300,
-          lazy: true
-        },
+        makeUsFallback("美国纯净", ["美国高倍"], 1000),
+        makeUsFallback("美国节点", ["美国高倍"]),
         usHighGroup
       ];
     } else if (hasUsNormal) {
       usGroups = [
-        {
-          name: "美国节点",
-          type: "fallback",
-          proxies: ["美国常规"],
-          url: "https://www.google.com/generate_204",
-          interval: 300,
-          lazy: true
-        },
+        makeUsFallback("美国纯净", ["美国常规"]),
+        makeUsFallback("美国节点", ["美国常规"]),
         usNormalGroup
       ];
     } else {
       usGroups = [
-        {
-          name: "美国节点",
-          type: "fallback",
-          proxies: ["美国高倍", "美国常规"],
-          url: "https://www.google.com/generate_204",
-          interval: 300,
-          lazy: true
-        },
+        makeUsFallback("美国纯净", ["美国高倍", "美国常规"], 1000),
+        makeUsFallback("美国节点", ["美国常规", "美国高倍"]),
         usHighGroup,
         usNormalGroup
       ];
     }
   } else {
     usGroups = [
-      {
-        name: "美国节点",
-        type: "fallback",
-        proxies: ["美国高倍", "美国常规"],
-        url: "https://www.google.com/generate_204",
-        interval: 300,
-        lazy: true
-      },
+      makeUsFallback("美国纯净", ["美国高倍", "美国常规"], 1000),
+      makeUsFallback("美国节点", ["美国常规", "美国高倍"]),
       usHighGroup,
       usNormalGroup
     ];
@@ -276,27 +283,12 @@ function main(config, profileName) {
     {
       name: "Proxy",
       type: "select",
-      proxies: ["自动选择", "美国节点", "日新节点", "台湾节点", "DIRECT"]
+      proxies: ["自动选择", "美国节点", "美国纯净", "日新节点", "台湾节点", "DIRECT"]
     },
-    {
-      name: "自动选择",
-      ...urlTestBase,
-      filter:
-        String.raw`(?i)(🇺🇸|🇯🇵|🇸🇬|🇹🇼|美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\b(US|JP|JPN|SG|SGP|TW|TWN)\b)`
-    },
+    buildRegionGroup("自动选择", AUTO_CORE, AUTO_FILTER),
     ...usGroups,
-    {
-      name: "日新节点",
-      ...urlTestBase,
-      filter:
-        String.raw`(?i)(🇯🇵|🇸🇬|日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b)`
-    },
-    {
-      name: "台湾节点",
-      ...urlTestBase,
-      filter:
-        String.raw`(?i)(🇹🇼|台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\b(TW|TWN)\b)`
-    }
+    buildRegionGroup("日新节点", JPSG_CORE, JPSG_FILTER),
+    buildRegionGroup("台湾节点", TW_CORE, TW_FILTER)
   ];
 
   // ===========================================================================
@@ -332,7 +324,7 @@ function main(config, profileName) {
     // -------------------------------------------------------------------------
     // 6.2 Apple 分流（置于 GEOSITE,CN 之前，避免被国内规则截流）
     // -------------------------------------------------------------------------
-    // Apple Intelligence -> 美国节点
+    // Apple Intelligence -> 美国节点（1x 优先）
     "DOMAIN,apple-relay.apple.com,美国节点",
     "DOMAIN,apple-relay.cloudflare.com,美国节点",
     "DOMAIN,apple-relay.fastly-edge.com,美国节点",
@@ -342,7 +334,7 @@ function main(config, profileName) {
     "DOMAIN-SUFFIX,smoot.apple.com,美国节点",
     "DOMAIN-SUFFIX,apple-dns.net,美国节点",
 
-    // 美区 Apple 官网商城 / 礼品卡购买 / Apple ID 登录 -> 美国节点
+    // 美区 Apple 官网商城 / 礼品卡购买 / Apple ID 登录 -> 美国节点（1x 优先）
     "DOMAIN,www.apple.com,美国节点",
     "DOMAIN-SUFFIX,store.apple.com,美国节点",
     "DOMAIN-SUFFIX,payments.apple.com,美国节点",
@@ -359,9 +351,52 @@ function main(config, profileName) {
     "GEOSITE,CN,DIRECT",
 
     // -------------------------------------------------------------------------
-    // 6.4 海外 AI 桌面端与 CLI 进程 -> 美国节点
+    // 6.4 强风控核心 AI（Claude / Gemini / Antigravity）-> 美国纯净（高倍优先）
+    //     置于多模型工作台进程规则之前，确保工作台调用 Claude/Gemini/AGY 走美国纯净，其余走 1x
     // -------------------------------------------------------------------------
-    // OpenAI / Codex / CodexBar
+    // Anthropic / Claude（进程 + 域名）
+    "PROCESS-NAME,Claude,美国纯净",
+    "PROCESS-NAME,Claude Helper,美国纯净",
+    "PROCESS-NAME,claude,美国纯净",
+    "RULE-SET,Claude,美国纯净",
+    "DOMAIN-SUFFIX,anthropic.com,美国纯净",
+    "DOMAIN-SUFFIX,claude.ai,美国纯净",
+    "DOMAIN-SUFFIX,claude.com,美国纯净",
+    "DOMAIN-KEYWORD,anthropic,美国纯净",
+
+    // Google AI / Gemini / Antigravity（进程 + 域名）
+    "PROCESS-NAME,Antigravity,美国纯净",
+    "PROCESS-NAME,Antigravity Helper,美国纯净",
+    "PROCESS-NAME,antigravity,美国纯净",
+    "PROCESS-NAME,language_server,美国纯净",
+    "RULE-SET,Gemini,美国纯净",
+    "DOMAIN-SUFFIX,antigravity.google,美国纯净",
+    "DOMAIN-SUFFIX,antigravity-unleash.goog,美国纯净",
+    "DOMAIN-KEYWORD,antigravity,美国纯净",
+    "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,autopush-cloudcode-pa.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,aicode.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,jetski-webchannel.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,gemini.google.com,美国纯净",
+    "DOMAIN,aistudio.google.com,美国纯净",
+    "DOMAIN,ai.google.dev,美国纯净",
+    "DOMAIN,bard.google.com,美国纯净",
+    "DOMAIN,alkalicore-pa.clients6.google.com,美国纯净",
+    "DOMAIN,alkalimakersuite-pa.clients6.google.com,美国纯净",
+    "DOMAIN-SUFFIX,generativeai.google,美国纯净",
+    "DOMAIN-SUFFIX,makersuite.google.com,美国纯净",
+    "DOMAIN-SUFFIX,generativelanguage.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,geller-pa.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,deepmind.com,美国纯净",
+    "DOMAIN-SUFFIX,deepmind.google,美国纯净",
+    "DOMAIN-KEYWORD,notebooklm.google,美国纯净",
+
+    // -------------------------------------------------------------------------
+    // 6.5 其余 AI 桌面端/CLI 进程与美区常规服务 -> 美国节点（1x 优先）
+    // -------------------------------------------------------------------------
+    // OpenAI / Codex / CodexBar（进程）
     "PROCESS-NAME,ChatGPT,美国节点",
     "PROCESS-NAME,Codex,美国节点",
     "PROCESS-NAME,codex,美国节点",
@@ -369,26 +404,15 @@ function main(config, profileName) {
     "PROCESS-NAME,CodexBar,美国节点",
     "PROCESS-NAME,CodexBarWidget,美国节点",
 
-    // Anthropic / Claude
-    "PROCESS-NAME,Claude,美国节点",
-    "PROCESS-NAME,Claude Helper,美国节点",
-    "PROCESS-NAME,claude,美国节点",
-
-    // Google / Antigravity
-    "PROCESS-NAME,Antigravity,美国节点",
-    "PROCESS-NAME,Antigravity Helper,美国节点",
-    "PROCESS-NAME,antigravity,美国节点",
-    "PROCESS-NAME,language_server,美国节点",
-
-    // Meta / Muse
+    // Meta / Muse（进程）
     "PROCESS-NAME,Muse,美国节点",
 
-    // xAI / Grok Bot & CLI
+    // xAI / Grok Bot & CLI（进程）
     "PROCESS-NAME,Grok Bot,美国节点",
     "PROCESS-NAME,Grok Bot Helper,美国节点",
     "PROCESS-NAME,grok,美国节点",
 
-    // 多模型工作台（Paseo / Orca / T3 Code）
+    // 多模型工作台（Paseo / Orca / T3 Code；Claude/Gemini/AGY 已在 6.4 优先命中美国纯净）
     "PROCESS-NAME,Paseo,美国节点",
     "PROCESS-NAME,Paseo Helper,美国节点",
     "PROCESS-NAME,Orca,美国节点",
@@ -400,9 +424,6 @@ function main(config, profileName) {
     "PROCESS-NAME,T3 Code (Beta),美国节点",
     "PROCESS-NAME,T3 Code (Beta) Helper,美国节点",
 
-    // -------------------------------------------------------------------------
-    // 6.5 核心 AI 与美区风控服务 -> 美国节点
-    // -------------------------------------------------------------------------
     // OpenAI / ChatGPT / Sora
     "RULE-SET,OpenAI,美国节点",
     "DOMAIN-SUFFIX,openai.com,美国节点",
@@ -413,37 +434,10 @@ function main(config, profileName) {
     "DOMAIN-SUFFIX,oaistatic.com,美国节点",
     "DOMAIN-SUFFIX,oaiusercontent.com,美国节点",
 
-    // Anthropic / Claude
-    "RULE-SET,Claude,美国节点",
-    "DOMAIN-SUFFIX,anthropic.com,美国节点",
-    "DOMAIN-SUFFIX,claude.ai,美国节点",
-    "DOMAIN-SUFFIX,claude.com,美国节点",
-    "DOMAIN-KEYWORD,anthropic,美国节点",
-
-    // Google AI / Gemini / Antigravity
-    "RULE-SET,Gemini,美国节点",
-    "DOMAIN-SUFFIX,antigravity.google,美国节点",
-    "DOMAIN-SUFFIX,antigravity-unleash.goog,美国节点",
-    "DOMAIN-KEYWORD,antigravity,美国节点",
-    "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,autopush-cloudcode-pa.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,aicode.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,jetski-webchannel.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,gemini.google.com,美国节点",
-    "DOMAIN,aistudio.google.com,美国节点",
-    "DOMAIN,ai.google.dev,美国节点",
-    "DOMAIN,bard.google.com,美国节点",
-    "DOMAIN,alkalicore-pa.clients6.google.com,美国节点",
-    "DOMAIN,alkalimakersuite-pa.clients6.google.com,美国节点",
-    "DOMAIN-SUFFIX,generativeai.google,美国节点",
-    "DOMAIN-SUFFIX,makersuite.google.com,美国节点",
-    "DOMAIN-SUFFIX,generativelanguage.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,geller-pa.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,deepmind.com,美国节点",
-    "DOMAIN-SUFFIX,deepmind.google,美国节点",
-    "DOMAIN-KEYWORD,notebooklm.google,美国节点",
+    // Meta / Muse
+    "DOMAIN-SUFFIX,meta.ai,美国节点",
+    "DOMAIN-SUFFIX,meta.com,美国节点",
+    "DOMAIN-SUFFIX,metaaivm.com,美国节点",
 
     // X / Twitter / xAI / Grok
     "RULE-SET,Twitter,美国节点",
@@ -458,10 +452,7 @@ function main(config, profileName) {
     "DOMAIN-SUFFIX,periscope.tv,美国节点",
     "DOMAIN-SUFFIX,pscp.tv,美国节点",
 
-    // Meta / Cursor
-    "DOMAIN-SUFFIX,meta.ai,美国节点",
-    "DOMAIN-SUFFIX,meta.com,美国节点",
-    "DOMAIN-SUFFIX,metaaivm.com,美国节点",
+    // Cursor
     "DOMAIN-SUFFIX,cursor.com,美国节点",
     "DOMAIN-SUFFIX,cursor.sh,美国节点",
 

@@ -2,11 +2,12 @@ function main(config) {
   // ===========================================================================
   // Clash Mi 专用覆写脚本（纯 ES5，适配 iOS Clash Mi / Mihomo）
   // 分流策略：
-  //   - 自动选择：美 / 日 / 新 / 台四地自动测速择优（Global / proxy / 默认兜底）
-  //   - 美国节点：核心 AI（OpenAI / Claude / Gemini / Antigravity / Grok / Meta / Cursor）、
-  //               X / Twitter、Google 全系（不含 YouTube）、Apple Intelligence 与美区 Apple 官网/登录
-  //   - 日新节点：Copilot、Perplexity、OpenRouter、GitHub、Notion、Telegram、YouTube
-  //   - 台湾节点：独立地区分组，可手动切换
+  //   - 自动选择：美 / 日 / 新 / 台四地自动测速择优（优先 <=1x 常规节点；Global / 默认兜底）
+  //   - 美国纯净：>1x 高倍/家宽优先、常规兜底，专供 Claude 与 Gemini / Antigravity
+  //   - 美国节点：<=1x 常规优先、高倍兜底，供 OpenAI、Meta、X / Twitter / Grok、Cursor、
+  //               Google 全系（不含 YouTube）、Apple Intelligence 与美区 Apple 官网/登录
+  //   - 日新节点：<=1x 优先，供 Copilot、Perplexity、OpenRouter、GitHub、Notion、Telegram、YouTube
+  //   - 台湾节点：<=1x 优先，独立地区分组，可手动切换
   //   - DIRECT  ：局域网 / 私网、微信、Apple 其余基础服务、国内域名与 IP
   // ===========================================================================
 
@@ -272,31 +273,6 @@ function main(config) {
     return matched;
   }
 
-  function createUrlTestGroup(name, regex, fallbackFilter) {
-    var group = {
-      "name": name,
-      "type": "url-test",
-      "url": "https://www.gstatic.com/generate_204",
-      "interval": 300,
-      "timeout": 5000,
-      "tolerance": 80,
-      "lazy": true,
-      "max-failed-times": 3,
-      "expected-status": 204
-    };
-
-    if (allProxyNames.length > 0) {
-      var matched = matchNodes(regex);
-      // 某地区无节点时自动回退到全量节点，防止切换不同机场时因空组导致启动失败
-      group["proxies"] = matched.length > 0 ? matched : allProxyNames.slice();
-    } else {
-      group["include-all"] = true;
-      group["filter"] = fallbackFilter;
-    }
-
-    return group;
-  }
-
   var RE_AUTO = /(美国|美國|日本|新加坡|狮城|獅城|台湾|台灣|臺灣|United States|USA|Japan|Singapore|Taiwan|\b(US|JP|JPN|SG|SGP|TW|TWN)\b)/i;
   var RE_US   = /(美国|美國|United States|USA|\bUS\b)/i;
   var RE_JPSG = /(日本|新加坡|狮城|獅城|Japan|Singapore|\b(JP|JPN|SG|SGP)\b)/i;
@@ -312,12 +288,11 @@ function main(config) {
   var STR_JPSG = "(?i)(日本|新加坡|狮城|獅城|Japan|Singapore|\\b(JP|JPN|SG|SGP)\\b)";
   var STR_TW   = "(?i)(台湾|台灣|臺灣|Taiwan|台北|臺北|Taipei|高雄|Kaohsiung|\\b(TW|TWN)\\b)";
 
-  function createFixedUrlTestGroup(name, nodeList, testUrl) {
-    return {
+  function createUrlTestGroup(name, regex, fallbackFilter) {
+    var group = {
       "name": name,
       "type": "url-test",
-      "proxies": nodeList,
-      "url": testUrl || "https://www.gstatic.com/generate_204",
+      "url": "https://www.gstatic.com/generate_204",
       "interval": 300,
       "timeout": 5000,
       "tolerance": 80,
@@ -325,13 +300,67 @@ function main(config) {
       "max-failed-times": 3,
       "expected-status": 204
     };
+
+    if (allProxyNames.length > 0) {
+      var matched = matchNodes(regex);
+      var normalMatched = [];
+      for (var m = 0; m < matched.length; m++) {
+        if (!RE_HIGH_MULT.test(matched[m])) {
+          normalMatched.push(matched[m]);
+        }
+      }
+      // 优先使用 <=1x 常规节点；纯高倍订阅自动回退到该地区全量；无该地区节点时回退全量防止空组
+      if (normalMatched.length > 0) {
+        group["proxies"] = normalMatched;
+      } else if (matched.length > 0) {
+        group["proxies"] = matched;
+      } else {
+        group["proxies"] = allProxyNames.slice();
+      }
+    } else {
+      group["include-all"] = true;
+      group["filter"] = fallbackFilter;
+      group["exclude-filter"] = STR_HIGH_MULT;
+    }
+
+    return group;
+  }
+
+  function createFixedUrlTestGroup(name, nodeList, testUrl, timeoutMs) {
+    return {
+      "name": name,
+      "type": "url-test",
+      "proxies": nodeList,
+      "url": testUrl || "https://www.gstatic.com/generate_204",
+      "interval": 300,
+      "timeout": timeoutMs || 5000,
+      "tolerance": 80,
+      "lazy": true,
+      "max-failed-times": 3,
+      "expected-status": 204
+    };
+  }
+
+  function createUsFallbackGroup(name, proxies, timeoutMs) {
+    return {
+      "name": name,
+      "type": "fallback",
+      "proxies": proxies,
+      "url": "https://www.google.com/generate_204",
+      "interval": 300,
+      "timeout": timeoutMs || 5000,
+      "lazy": true
+    };
   }
 
   function buildUsGroups() {
     if (allProxyNames.length > 0) {
       var usAll = matchNodes(RE_US);
       if (usAll.length === 0) {
-        return [createFixedUrlTestGroup("美国节点", allProxyNames.slice(), "https://www.gstatic.com/generate_204")];
+        return [
+          createFixedUrlTestGroup("美国纯净", allProxyNames.slice(), "https://www.google.com/generate_204"),
+          createFixedUrlTestGroup("美国节点", allProxyNames.slice(), "https://www.gstatic.com/generate_204")
+        ];
       }
       var usHigh = [];
       var usNormal = [];
@@ -344,35 +373,29 @@ function main(config) {
       }
       if (usHigh.length > 0 && usNormal.length > 0) {
         return [
-          {
-            "name": "美国节点",
-            "type": "fallback",
-            "proxies": ["美国高倍", "美国常规"],
-            "url": "https://www.google.com/generate_204",
-            "interval": 300,
-            "timeout": 5000,
-            "lazy": true
-          },
-          createFixedUrlTestGroup("美国高倍", usHigh, "https://www.google.com/generate_204"),
+          createUsFallbackGroup("美国纯净", ["美国高倍", "美国常规"], 1000),
+          createUsFallbackGroup("美国节点", ["美国常规", "美国高倍"]),
+          createFixedUrlTestGroup("美国高倍", usHigh, "https://www.google.com/generate_204", 1000),
           createFixedUrlTestGroup("美国常规", usNormal, "https://www.gstatic.com/generate_204")
         ];
       }
       if (usHigh.length > 0) {
-        return [createFixedUrlTestGroup("美国节点", usHigh, "https://www.google.com/generate_204")];
+        return [
+          createUsFallbackGroup("美国纯净", ["美国高倍"], 1000),
+          createUsFallbackGroup("美国节点", ["美国高倍"]),
+          createFixedUrlTestGroup("美国高倍", usHigh, "https://www.google.com/generate_204", 1000)
+        ];
       }
-      return [createFixedUrlTestGroup("美国节点", usNormal, "https://www.gstatic.com/generate_204")];
+      return [
+        createUsFallbackGroup("美国纯净", ["美国常规"]),
+        createUsFallbackGroup("美国节点", ["美国常规"]),
+        createFixedUrlTestGroup("美国常规", usNormal, "https://www.gstatic.com/generate_204")
+      ];
     }
 
     return [
-      {
-        "name": "美国节点",
-        "type": "fallback",
-        "proxies": ["美国高倍", "美国常规"],
-        "url": "https://www.google.com/generate_204",
-        "interval": 300,
-        "timeout": 5000,
-        "lazy": true
-      },
+      createUsFallbackGroup("美国纯净", ["美国高倍", "美国常规"], 1000),
+      createUsFallbackGroup("美国节点", ["美国常规", "美国高倍"]),
       {
         "name": "美国高倍",
         "type": "url-test",
@@ -380,7 +403,7 @@ function main(config) {
         "filter": STR_US_HIGH,
         "url": "https://www.google.com/generate_204",
         "interval": 300,
-        "timeout": 5000,
+        "timeout": 1000,
         "tolerance": 80,
         "lazy": true,
         "max-failed-times": 3,
@@ -407,7 +430,7 @@ function main(config) {
     {
       "name": "Proxy",
       "type": "select",
-      "proxies": ["自动选择", "美国节点", "日新节点", "台湾节点", "DIRECT"]
+      "proxies": ["自动选择", "美国节点", "美国纯净", "日新节点", "台湾节点", "DIRECT"]
     },
     createUrlTestGroup("自动选择", RE_AUTO, STR_AUTO)
   ];
@@ -438,7 +461,7 @@ function main(config) {
     // -------------------------------------------------------------------------
     // 7.2 Apple 分流（置于 GEOSITE,CN 之前，避免被国内规则截流）
     // -------------------------------------------------------------------------
-    // Apple Intelligence -> 美国节点
+    // Apple Intelligence -> 美国节点（1x 优先）
     "DOMAIN,apple-relay.apple.com,美国节点",
     "DOMAIN,apple-relay.cloudflare.com,美国节点",
     "DOMAIN,apple-relay.fastly-edge.com,美国节点",
@@ -448,7 +471,7 @@ function main(config) {
     "DOMAIN-SUFFIX,smoot.apple.com,美国节点",
     "DOMAIN-SUFFIX,apple-dns.net,美国节点",
 
-    // 美区 Apple 官网商城 / 礼品卡购买 / Apple ID 登录 -> 美国节点
+    // 美区 Apple 官网商城 / 礼品卡购买 / Apple ID 登录 -> 美国节点（1x 优先）
     "DOMAIN,www.apple.com,美国节点",
     "DOMAIN-SUFFIX,store.apple.com,美国节点",
     "DOMAIN-SUFFIX,payments.apple.com,美国节点",
@@ -465,9 +488,41 @@ function main(config) {
     "GEOSITE,cn,DIRECT",
 
     // -------------------------------------------------------------------------
-    // 7.4 核心 AI 与美区风控服务 -> 美国节点
+    // 7.4 强风控 AI（美国纯净：Claude / Gemini / AGY）与其余美区服务（美国节点 1x）
     // -------------------------------------------------------------------------
-    // OpenAI / ChatGPT / Sora
+    // Anthropic / Claude -> 美国纯净（高倍优先）
+    "RULE-SET,Claude,美国纯净",
+    "DOMAIN-SUFFIX,anthropic.com,美国纯净",
+    "DOMAIN-SUFFIX,claude.ai,美国纯净",
+    "DOMAIN-SUFFIX,claude.com,美国纯净",
+    "DOMAIN-KEYWORD,anthropic,美国纯净",
+
+    // Google AI / Gemini / Antigravity -> 美国纯净（高倍优先）
+    "RULE-SET,Gemini,美国纯净",
+    "DOMAIN-SUFFIX,antigravity.google,美国纯净",
+    "DOMAIN-SUFFIX,antigravity-unleash.goog,美国纯净",
+    "DOMAIN-KEYWORD,antigravity,美国纯净",
+    "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,autopush-cloudcode-pa.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,aicode.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,jetski-webchannel.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,gemini.google.com,美国纯净",
+    "DOMAIN,aistudio.google.com,美国纯净",
+    "DOMAIN,ai.google.dev,美国纯净",
+    "DOMAIN,bard.google.com,美国纯净",
+    "DOMAIN,alkalicore-pa.clients6.google.com,美国纯净",
+    "DOMAIN,alkalimakersuite-pa.clients6.google.com,美国纯净",
+    "DOMAIN-SUFFIX,generativeai.google,美国纯净",
+    "DOMAIN-SUFFIX,makersuite.google.com,美国纯净",
+    "DOMAIN-SUFFIX,generativelanguage.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,geller-pa.googleapis.com,美国纯净",
+    "DOMAIN-SUFFIX,deepmind.com,美国纯净",
+    "DOMAIN-SUFFIX,deepmind.google,美国纯净",
+    "DOMAIN-KEYWORD,notebooklm.google,美国纯净",
+
+    // OpenAI / ChatGPT / Sora -> 美国节点（1x 优先）
     "RULE-SET,OpenAI,美国节点",
     "DOMAIN-SUFFIX,openai.com,美国节点",
     "DOMAIN-SUFFIX,chatgpt.com,美国节点",
@@ -477,39 +532,12 @@ function main(config) {
     "DOMAIN-SUFFIX,oaistatic.com,美国节点",
     "DOMAIN-SUFFIX,oaiusercontent.com,美国节点",
 
-    // Anthropic / Claude
-    "RULE-SET,Claude,美国节点",
-    "DOMAIN-SUFFIX,anthropic.com,美国节点",
-    "DOMAIN-SUFFIX,claude.ai,美国节点",
-    "DOMAIN-SUFFIX,claude.com,美国节点",
-    "DOMAIN-KEYWORD,anthropic,美国节点",
+    // Meta / Muse -> 美国节点（1x 优先）
+    "DOMAIN-SUFFIX,meta.ai,美国节点",
+    "DOMAIN-SUFFIX,meta.com,美国节点",
+    "DOMAIN-SUFFIX,metaaivm.com,美国节点",
 
-    // Google AI / Gemini / Antigravity
-    "RULE-SET,Gemini,美国节点",
-    "DOMAIN-SUFFIX,antigravity.google,美国节点",
-    "DOMAIN-SUFFIX,antigravity-unleash.goog,美国节点",
-    "DOMAIN-KEYWORD,antigravity,美国节点",
-    "DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,autopush-cloudcode-pa.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,aicode.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,jetski-webchannel.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,gemini.google.com,美国节点",
-    "DOMAIN,aistudio.google.com,美国节点",
-    "DOMAIN,ai.google.dev,美国节点",
-    "DOMAIN,bard.google.com,美国节点",
-    "DOMAIN,alkalicore-pa.clients6.google.com,美国节点",
-    "DOMAIN,alkalimakersuite-pa.clients6.google.com,美国节点",
-    "DOMAIN-SUFFIX,generativeai.google,美国节点",
-    "DOMAIN-SUFFIX,makersuite.google.com,美国节点",
-    "DOMAIN-SUFFIX,generativelanguage.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,geller-pa.googleapis.com,美国节点",
-    "DOMAIN-SUFFIX,deepmind.com,美国节点",
-    "DOMAIN-SUFFIX,deepmind.google,美国节点",
-    "DOMAIN-KEYWORD,notebooklm.google,美国节点",
-
-    // X / Twitter / xAI / Grok
+    // X / Twitter / xAI / Grok -> 美国节点（1x 优先）
     "RULE-SET,Twitter,美国节点",
     "DOMAIN-SUFFIX,x.com,美国节点",
     "DOMAIN-SUFFIX,x.ai,美国节点",
@@ -522,10 +550,7 @@ function main(config) {
     "DOMAIN-SUFFIX,periscope.tv,美国节点",
     "DOMAIN-SUFFIX,pscp.tv,美国节点",
 
-    // Meta / Cursor
-    "DOMAIN-SUFFIX,meta.ai,美国节点",
-    "DOMAIN-SUFFIX,meta.com,美国节点",
-    "DOMAIN-SUFFIX,metaaivm.com,美国节点",
+    // Cursor -> 美国节点（1x 优先）
     "DOMAIN-SUFFIX,cursor.com,美国节点",
     "DOMAIN-SUFFIX,cursor.sh,美国节点",
 
