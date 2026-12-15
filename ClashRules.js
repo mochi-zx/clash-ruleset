@@ -162,9 +162,9 @@ function main(config, profileName) {
 
   // ===========================================================================
   // 5. 代理组（Proxy Groups：美国 / 日本 / 新加坡 / 台湾）
-  //    - 美国纯净：fallback（美国高倍 >1x 优先，美国常规兜底），专供 Claude 与 Gemini / Antigravity
+  //    - 美国纯净：fallback（美国高倍 >1x 优先，1000ms 超时切美国常规兜底），专供 Claude 与 Gemini / Antigravity
   //    - 美国节点：fallback（美国常规 <=1x 优先，美国高倍兜底），供其余美区 AI、常规美区与 Google 全系
-  //    - 自动选择 / 日新节点 / 台湾节点：默认排除 >1x 高倍节点（纯高倍订阅自动回退全量）
+  //    - 自动选择 / 日新节点 / 台湾节点：fallback（<=1x 常规优先，>1x 高倍兜底，内部子组隐藏）
   // ===========================================================================
   const urlTestBase = {
     type: "url-test",
@@ -187,7 +187,9 @@ function main(config, profileName) {
   const JPSG_FILTER = `(?i)(${JPSG_CORE})`;
   const TW_FILTER = `(?i)(${TW_CORE})`;
   const HIGH_MULT_FILTER = `(?i)${HIGH_MULT_CORE}`;
-  const US_HIGH_FILTER = `(?i)(?:(?:${US_CORE}).*?${HIGH_MULT_CORE}|${HIGH_MULT_CORE}.*?(?:${US_CORE}))`;
+  const makeRegionHighFilter = (core) =>
+    `(?i)(?:(?:${core}).*?${HIGH_MULT_CORE}|${HIGH_MULT_CORE}.*?(?:${core}))`;
+  const US_HIGH_FILTER = makeRegionHighFilter(US_CORE);
 
   const usHighGroup = {
     name: "美国高倍",
@@ -208,22 +210,49 @@ function main(config, profileName) {
     : [];
   const highRe = new RegExp(HIGH_MULT_CORE, "i");
 
-  const buildRegionGroup = (name, corePattern, filterStr) => {
-    const group = {
-      name,
+  const buildRegionFallbackGroups = (name, normalName, highName, corePattern, filterStr) => {
+    const highFilter = makeRegionHighFilter(corePattern);
+    const normalGroup = {
+      name: normalName,
       ...urlTestBase,
-      filter: filterStr
+      filter: filterStr,
+      "exclude-filter": HIGH_MULT_FILTER,
+      hidden: true
     };
-    if (rawProxyNames.length === 0) {
-      group["exclude-filter"] = HIGH_MULT_FILTER;
-      return group;
+    const highGroup = {
+      name: highName,
+      ...urlTestBase,
+      filter: highFilter,
+      hidden: true
+    };
+    const makeFallback = (proxies) => ({
+      name,
+      type: "fallback",
+      proxies,
+      url: "https://www.gstatic.com/generate_204",
+      interval: 300,
+      lazy: true
+    });
+
+    if (rawProxyNames.length > 0) {
+      const regionRe = new RegExp(`(?:${corePattern})`, "i");
+      const matched = rawProxyNames.filter((n) => regionRe.test(n));
+      const hasNormal = matched.some((n) => !highRe.test(n));
+      const hasHigh = matched.some((n) => highRe.test(n));
+
+      if (hasNormal && hasHigh) {
+        return [makeFallback([normalName, highName]), normalGroup, highGroup];
+      }
+      if (hasNormal) {
+        return [{ name, ...urlTestBase, filter: filterStr, "exclude-filter": HIGH_MULT_FILTER }];
+      }
+      if (hasHigh) {
+        return [{ name, ...urlTestBase, filter: highFilter }];
+      }
+      return [{ name, ...urlTestBase, filter: filterStr }];
     }
-    const regionRe = new RegExp(`(?:${corePattern})`, "i");
-    const matched = rawProxyNames.filter((n) => regionRe.test(n));
-    if (matched.some((n) => !highRe.test(n))) {
-      group["exclude-filter"] = HIGH_MULT_FILTER;
-    }
-    return group;
+
+    return [makeFallback([normalName, highName]), normalGroup, highGroup];
   };
 
   const makeUsFallback = (name, proxies, timeout) => ({
@@ -285,10 +314,10 @@ function main(config, profileName) {
       type: "select",
       proxies: ["自动选择", "美国节点", "美国纯净", "日新节点", "台湾节点", "DIRECT"]
     },
-    buildRegionGroup("自动选择", AUTO_CORE, AUTO_FILTER),
+    ...buildRegionFallbackGroups("自动选择", "自动常规", "自动高倍", AUTO_CORE, AUTO_FILTER),
     ...usGroups,
-    buildRegionGroup("日新节点", JPSG_CORE, JPSG_FILTER),
-    buildRegionGroup("台湾节点", TW_CORE, TW_FILTER)
+    ...buildRegionFallbackGroups("日新节点", "日新常规", "日新高倍", JPSG_CORE, JPSG_FILTER),
+    ...buildRegionFallbackGroups("台湾节点", "台湾常规", "台湾高倍", TW_CORE, TW_FILTER)
   ];
 
   // ===========================================================================
