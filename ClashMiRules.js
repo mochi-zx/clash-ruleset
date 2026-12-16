@@ -388,10 +388,6 @@ function main(config) {
     ];
   }
 
-  function createUsFallbackGroup(name, proxies, timeoutMs) {
-    return createFallbackGroup(name, proxies, "https://www.google.com/generate_204", timeoutMs);
-  }
-
   function buildUsGroups() {
     if (allProxyNames.length > 0) {
       var usAll = matchNodes(RE_US);
@@ -412,29 +408,29 @@ function main(config) {
       }
       if (usHigh.length > 0 && usNormal.length > 0) {
         return [
-          createUsFallbackGroup("美国纯净", ["美国高倍", "美国常规"], 1000),
-          createUsFallbackGroup("美国节点", ["美国常规", "美国高倍"]),
+          createFallbackGroup("美国纯净", ["美国高倍", "美国常规"], "https://www.google.com/generate_204", 1000),
+          createFallbackGroup("美国节点", ["美国常规", "美国高倍"], "https://www.gstatic.com/generate_204", 5000),
           createFixedUrlTestGroup("美国高倍", usHigh, "https://www.google.com/generate_204", 1000),
           createFixedUrlTestGroup("美国常规", usNormal, "https://www.gstatic.com/generate_204")
         ];
       }
       if (usHigh.length > 0) {
         return [
-          createUsFallbackGroup("美国纯净", ["美国高倍"], 1000),
-          createUsFallbackGroup("美国节点", ["美国高倍"]),
+          createFallbackGroup("美国纯净", ["美国高倍"], "https://www.google.com/generate_204", 1000),
+          createFallbackGroup("美国节点", ["美国高倍"], "https://www.gstatic.com/generate_204", 5000),
           createFixedUrlTestGroup("美国高倍", usHigh, "https://www.google.com/generate_204", 1000)
         ];
       }
       return [
-        createUsFallbackGroup("美国纯净", ["美国常规"]),
-        createUsFallbackGroup("美国节点", ["美国常规"]),
+        createFallbackGroup("美国纯净", ["美国常规"], "https://www.google.com/generate_204", 5000),
+        createFallbackGroup("美国节点", ["美国常规"], "https://www.gstatic.com/generate_204", 5000),
         createFixedUrlTestGroup("美国常规", usNormal, "https://www.gstatic.com/generate_204")
       ];
     }
 
     return [
-      createUsFallbackGroup("美国纯净", ["美国高倍", "美国常规"], 1000),
-      createUsFallbackGroup("美国节点", ["美国常规", "美国高倍"]),
+      createFallbackGroup("美国纯净", ["美国高倍", "美国常规"], "https://www.google.com/generate_204", 1000),
+      createFallbackGroup("美国节点", ["美国常规", "美国高倍"], "https://www.gstatic.com/generate_204", 5000),
       {
         "name": "美国高倍",
         "type": "url-test",
