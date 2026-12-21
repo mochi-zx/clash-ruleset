@@ -84,9 +84,9 @@ function main(config, profileName) {
 
   const baseNameserverPolicy = {
     "vpn-jd.tendcloud.com": ["223.5.5.5", "119.29.29.29"],
-    "+.tenddata.com": ["system"],
-    "+.talkingdata.com": ["system"],
-    "+.tendcloud.com": ["system"]
+    "+.tenddata.com": ["198.18.0.2"],
+    "+.talkingdata.com": ["198.18.0.2"],
+    "+.tendcloud.com": ["198.18.0.2"]
   };
   for (const [domain, servers] of Object.entries(dynamicHostDstPolicy)) {
     if (!Object.prototype.hasOwnProperty.call(baseNameserverPolicy, domain)) {
