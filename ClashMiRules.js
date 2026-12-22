@@ -220,6 +220,7 @@ function main(config) {
   // 5. 规则集（Rule Providers：精简轻量版，总计仅 ~43 KB，避免触发 iOS 50MB 内存上限）
   // ===========================================================================
   var BLACKMATRIX7 = "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash";
+  var METACUBEX_GEOSITE = "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite";
 
   function createProvider(behavior, url, path) {
     return {
@@ -241,7 +242,7 @@ function main(config) {
     // AI 与海外服务规则集
     "OpenAI":   createProvider("classical", BLACKMATRIX7 + "/OpenAI/OpenAI.yaml",      "./ruleset/OpenAI.yaml"),
     "Claude":   createProvider("classical", BLACKMATRIX7 + "/Claude/Claude.yaml",      "./ruleset/Claude.yaml"),
-    "Gemini":   createProvider("classical", BLACKMATRIX7 + "/Gemini/Gemini.yaml",      "./ruleset/Gemini.yaml"),
+    "Gemini":   createProvider("classical", METACUBEX_GEOSITE + "/classical/google-gemini.yaml", "./ruleset/Gemini.yaml"),
     "Google":   createProvider("classical", BLACKMATRIX7 + "/Google/Google.yaml",      "./ruleset/Google.yaml"),
     "Copilot":  createProvider("classical", BLACKMATRIX7 + "/Copilot/Copilot.yaml",    "./ruleset/Copilot.yaml"),
     "Twitter":  createProvider("classical", BLACKMATRIX7 + "/Twitter/Twitter.yaml",    "./ruleset/Twitter.yaml"),

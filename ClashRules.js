@@ -16,6 +16,7 @@ function main(config, profileName) {
   // ===========================================================================
   const LOYALSOLDIER = "https://raw.githubusercontent.com/Loyalsoldier/clash-rules/release";
   const BLACKMATRIX7 = "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash";
+  const METACUBEX_GEOSITE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite";
 
   const httpProvider = (behavior, url, path) => ({
     type: "http",
@@ -37,7 +38,7 @@ function main(config, profileName) {
     // AI 与海外服务规则集
     OpenAI:   httpProvider("classical", `${BLACKMATRIX7}/OpenAI/OpenAI.yaml`,      "./ruleset/OpenAI.yaml"),
     Claude:   httpProvider("classical", `${BLACKMATRIX7}/Claude/Claude.yaml`,      "./ruleset/Claude.yaml"),
-    Gemini:   httpProvider("classical", `${BLACKMATRIX7}/Gemini/Gemini.yaml`,      "./ruleset/Gemini.yaml"),
+    Gemini:   httpProvider("classical", `${METACUBEX_GEOSITE}/classical/google-gemini.yaml`, "./ruleset/Gemini.yaml"),
     Google:   httpProvider("classical", `${BLACKMATRIX7}/Google/Google.yaml`,      "./ruleset/Google.yaml"),
     Copilot:  httpProvider("classical", `${BLACKMATRIX7}/Copilot/Copilot.yaml`,    "./ruleset/Copilot.yaml"),
     Twitter:  httpProvider("classical", `${BLACKMATRIX7}/Twitter/Twitter.yaml`,    "./ruleset/Twitter.yaml"),
