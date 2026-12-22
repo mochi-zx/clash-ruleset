@@ -219,8 +219,8 @@ function main(config) {
   // ===========================================================================
   // 5. 规则集（Rule Providers：精简轻量版，使用 mrs/yaml 适配 iOS 50MB 内存上限）
   // ===========================================================================
-  var BLACKMATRIX7 = "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash";
   var METACUBEX_GEOSITE = "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite";
+  var METACUBEX_GEOIP = "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip";
 
   function createProvider(behavior, url, path, format) {
     return {
@@ -236,17 +236,18 @@ function main(config) {
   config["rule-providers"] = {
     // 通用基础规则集
     "Global":   createProvider("domain",    METACUBEX_GEOSITE + "/geolocation-!cn.mrs", "./ruleset/Global.mrs", "mrs"),
-    "WeChat":   createProvider("classical", BLACKMATRIX7 + "/WeChat/WeChat.yaml",      "./ruleset/WeChat.yaml"),
 
     // AI 与海外服务规则集
     "OpenAI":   createProvider("classical", METACUBEX_GEOSITE + "/classical/openai.yaml", "./ruleset/OpenAI.yaml"),
     "Claude":   createProvider("classical", METACUBEX_GEOSITE + "/classical/anthropic.yaml", "./ruleset/Claude.yaml"),
     "Gemini":   createProvider("classical", METACUBEX_GEOSITE + "/classical/google-gemini.yaml", "./ruleset/Gemini.yaml"),
-    "Google":   createProvider("classical", BLACKMATRIX7 + "/Google/Google.yaml",      "./ruleset/Google.yaml"),
-    "Copilot":  createProvider("classical", METACUBEX_GEOSITE + "/classical/github-copilot.yaml", "./ruleset/Copilot.yaml"),
-    "Twitter":  createProvider("classical", BLACKMATRIX7 + "/Twitter/Twitter.yaml",    "./ruleset/Twitter.yaml"),
-    "Telegram": createProvider("classical", BLACKMATRIX7 + "/Telegram/Telegram.yaml",  "./ruleset/Telegram.yaml"),
-    "YouTube":  createProvider("classical", BLACKMATRIX7 + "/YouTube/YouTube.yaml",    "./ruleset/YouTube.yaml"),
+    "Google":     createProvider("classical", METACUBEX_GEOSITE + "/classical/google.yaml",   "./ruleset/Google.yaml"),
+    "Copilot":    createProvider("classical", METACUBEX_GEOSITE + "/classical/github-copilot.yaml", "./ruleset/Copilot.yaml"),
+    "Twitter":    createProvider("classical", METACUBEX_GEOSITE + "/classical/twitter.yaml",  "./ruleset/Twitter.yaml"),
+    "TwitterIP":  createProvider("classical", METACUBEX_GEOIP + "/classical/twitter.yaml",    "./ruleset/TwitterIP.yaml"),
+    "Telegram":   createProvider("classical", METACUBEX_GEOSITE + "/classical/telegram.yaml", "./ruleset/Telegram.yaml"),
+    "TelegramIP": createProvider("classical", METACUBEX_GEOIP + "/classical/telegram.yaml",   "./ruleset/TelegramIP.yaml"),
+    "YouTube":    createProvider("classical", METACUBEX_GEOSITE + "/classical/youtube.yaml",  "./ruleset/YouTube.yaml"),
     "GitHub":   createProvider("classical", METACUBEX_GEOSITE + "/classical/github.yaml", "./ruleset/GitHub.yaml"),
     "Notion":   createProvider("classical", METACUBEX_GEOSITE + "/classical/notion.yaml", "./ruleset/Notion.yaml")
   };
@@ -493,7 +494,37 @@ function main(config) {
     "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
     "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
     "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
-    "RULE-SET,WeChat,DIRECT",
+    // 微信（本地精简域名，避免依赖归档仓库及误收腾讯全系；不含 IP-ASN 132203）
+    "DOMAIN,apd-pcdnwxlogin.teg.tencent-cloud.net,DIRECT",
+    "DOMAIN,btrace.qq.com,DIRECT",
+    "DOMAIN,dldir1.qq.com,DIRECT",
+    "DOMAIN,slife.xy-asia.com,DIRECT",
+    "DOMAIN,soup.v.qq.com,DIRECT",
+    "DOMAIN,vweixinf.tc.qq.com,DIRECT",
+    "DOMAIN,weixin110.qq.com,DIRECT",
+    "DOMAIN,wup.imtt.qq.com,DIRECT",
+    "DOMAIN-SUFFIX,iot-tencent.com,DIRECT",
+    "DOMAIN-SUFFIX,lbs.gtimg.com,DIRECT",
+    "DOMAIN-SUFFIX,map.qq.com,DIRECT",
+    "DOMAIN-SUFFIX,qlogo.cn,DIRECT",
+    "DOMAIN-SUFFIX,qpic.cn,DIRECT",
+    "DOMAIN-SUFFIX,servicewechat.com,DIRECT",
+    "DOMAIN-SUFFIX,tenpay.com,DIRECT",
+    "DOMAIN-SUFFIX,up-hl.3g.qq.com,DIRECT",
+    "DOMAIN-SUFFIX,vweixinthumb.tc.qq.com,DIRECT",
+    "DOMAIN-SUFFIX,wechat.com,DIRECT",
+    "DOMAIN-SUFFIX,wechatlegal.net,DIRECT",
+    "DOMAIN-SUFFIX,wechatos.net,DIRECT",
+    "DOMAIN-SUFFIX,wechatpay.com,DIRECT",
+    "DOMAIN-SUFFIX,weixin.com,DIRECT",
+    "DOMAIN-SUFFIX,weixin.qq.com,DIRECT",
+    "DOMAIN-SUFFIX,weixinbridge.com,DIRECT",
+    "DOMAIN-SUFFIX,weixinsxy.com,DIRECT",
+    "DOMAIN-SUFFIX,wx.gtimg.com,DIRECT",
+    "DOMAIN-SUFFIX,wx.qq.com,DIRECT",
+    "DOMAIN-SUFFIX,wxapp.tc.qq.com,DIRECT",
+    "DOMAIN-SUFFIX,wxs.qq.com,DIRECT",
+    "DOMAIN-SUFFIX,yun-hl.3g.qq.com,DIRECT",
 
     // -------------------------------------------------------------------------
     // 7.2 Apple 分流（置于 GEOSITE,CN 之前，避免被国内规则截流）
@@ -576,12 +607,15 @@ function main(config) {
 
     // X / Twitter / xAI / Grok -> 美国节点（1x 优先）
     "RULE-SET,Twitter,美国节点",
+    "RULE-SET,TwitterIP,美国节点,no-resolve",
     "DOMAIN-SUFFIX,x.com,美国节点",
     "DOMAIN-SUFFIX,x.ai,美国节点",
     "DOMAIN-SUFFIX,grok.com,美国节点",
     "DOMAIN-SUFFIX,twitter.com,美国节点",
     "DOMAIN-SUFFIX,t.co,美国节点",
     "DOMAIN-SUFFIX,twimg.com,美国节点",
+    "DOMAIN-SUFFIX,twimg.co,美国节点",
+    "DOMAIN-SUFFIX,twimg.org,美国节点",
     "DOMAIN-SUFFIX,twittercdn.com,美国节点",
     "DOMAIN-SUFFIX,ads-twitter.com,美国节点",
     "DOMAIN-SUFFIX,periscope.tv,美国节点",
@@ -602,6 +636,7 @@ function main(config) {
     "RULE-SET,GitHub,亚太节点",
     "RULE-SET,Notion,亚太节点",
     "RULE-SET,Telegram,亚太节点",
+    "RULE-SET,TelegramIP,亚太节点,no-resolve",
     "RULE-SET,YouTube,亚太节点",
 
     // Google 全系服务 -> 美国节点（置于 YouTube 之后、Global 之前，保证 YouTube 走亚太且其余 Google 全部走美国）

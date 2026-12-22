@@ -42,12 +42,6 @@ rule-providers:
     path: "./ruleset/Global.mrs"
     interval: 86400
 
-  WeChat:
-    type: http
-    behavior: classical
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/WeChat/WeChat.yaml"
-    path: "./ruleset/WeChat.yaml"
-    interval: 86400
 
   # AI 与海外服务规则集
   OpenAI:
@@ -74,7 +68,7 @@ rule-providers:
   Google:
     type: http
     behavior: classical
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Google/Google.yaml"
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/google.yaml"
     path: "./ruleset/Google.yaml"
     interval: 86400
 
@@ -88,21 +82,35 @@ rule-providers:
   Twitter:
     type: http
     behavior: classical
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Twitter/Twitter.yaml"
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/twitter.yaml"
     path: "./ruleset/Twitter.yaml"
+    interval: 86400
+
+  TwitterIP:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/classical/twitter.yaml"
+    path: "./ruleset/TwitterIP.yaml"
     interval: 86400
 
   Telegram:
     type: http
     behavior: classical
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Telegram/Telegram.yaml"
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/telegram.yaml"
     path: "./ruleset/Telegram.yaml"
+    interval: 86400
+
+  TelegramIP:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/classical/telegram.yaml"
+    path: "./ruleset/TelegramIP.yaml"
     interval: 86400
 
   YouTube:
     type: http
     behavior: classical
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/YouTube/YouTube.yaml"
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/youtube.yaml"
     path: "./ruleset/YouTube.yaml"
     interval: 86400
 
@@ -347,8 +355,37 @@ rules:
   - DOMAIN-KEYWORD,talkingdata,DIRECT
   - DOMAIN-KEYWORD,tendcloud,DIRECT
 
-  # 微信
-  - RULE-SET,WeChat,DIRECT
+  # 微信（本地精简域名，避免依赖归档仓库及误收腾讯全系；不含 IP-ASN 132203）
+  - DOMAIN,apd-pcdnwxlogin.teg.tencent-cloud.net,DIRECT
+  - DOMAIN,btrace.qq.com,DIRECT
+  - DOMAIN,dldir1.qq.com,DIRECT
+  - DOMAIN,slife.xy-asia.com,DIRECT
+  - DOMAIN,soup.v.qq.com,DIRECT
+  - DOMAIN,vweixinf.tc.qq.com,DIRECT
+  - DOMAIN,weixin110.qq.com,DIRECT
+  - DOMAIN,wup.imtt.qq.com,DIRECT
+  - DOMAIN-SUFFIX,iot-tencent.com,DIRECT
+  - DOMAIN-SUFFIX,lbs.gtimg.com,DIRECT
+  - DOMAIN-SUFFIX,map.qq.com,DIRECT
+  - DOMAIN-SUFFIX,qlogo.cn,DIRECT
+  - DOMAIN-SUFFIX,qpic.cn,DIRECT
+  - DOMAIN-SUFFIX,servicewechat.com,DIRECT
+  - DOMAIN-SUFFIX,tenpay.com,DIRECT
+  - DOMAIN-SUFFIX,up-hl.3g.qq.com,DIRECT
+  - DOMAIN-SUFFIX,vweixinthumb.tc.qq.com,DIRECT
+  - DOMAIN-SUFFIX,wechat.com,DIRECT
+  - DOMAIN-SUFFIX,wechatlegal.net,DIRECT
+  - DOMAIN-SUFFIX,wechatos.net,DIRECT
+  - DOMAIN-SUFFIX,wechatpay.com,DIRECT
+  - DOMAIN-SUFFIX,weixin.com,DIRECT
+  - DOMAIN-SUFFIX,weixin.qq.com,DIRECT
+  - DOMAIN-SUFFIX,weixinbridge.com,DIRECT
+  - DOMAIN-SUFFIX,weixinsxy.com,DIRECT
+  - DOMAIN-SUFFIX,wx.gtimg.com,DIRECT
+  - DOMAIN-SUFFIX,wx.qq.com,DIRECT
+  - DOMAIN-SUFFIX,wxapp.tc.qq.com,DIRECT
+  - DOMAIN-SUFFIX,wxs.qq.com,DIRECT
+  - DOMAIN-SUFFIX,yun-hl.3g.qq.com,DIRECT
   - PROCESS-NAME,WeChat,DIRECT
   - PROCESS-NAME,WeChatAppEx,DIRECT
   - PROCESS-NAME,WeChatAppEx Helper,DIRECT
@@ -473,12 +510,15 @@ rules:
 
   # X / Twitter / xAI / Grok
   - RULE-SET,Twitter,美国节点
+  - RULE-SET,TwitterIP,美国节点,no-resolve
   - DOMAIN-SUFFIX,x.com,美国节点
   - DOMAIN-SUFFIX,x.ai,美国节点
   - DOMAIN-SUFFIX,grok.com,美国节点
   - DOMAIN-SUFFIX,twitter.com,美国节点
   - DOMAIN-SUFFIX,t.co,美国节点
   - DOMAIN-SUFFIX,twimg.com,美国节点
+  - DOMAIN-SUFFIX,twimg.co,美国节点
+  - DOMAIN-SUFFIX,twimg.org,美国节点
   - DOMAIN-SUFFIX,twittercdn.com,美国节点
   - DOMAIN-SUFFIX,ads-twitter.com,美国节点
   - DOMAIN-SUFFIX,periscope.tv,美国节点
@@ -499,6 +539,7 @@ rules:
   - RULE-SET,GitHub,亚太节点
   - RULE-SET,Notion,亚太节点
   - RULE-SET,Telegram,亚太节点
+  - RULE-SET,TelegramIP,亚太节点,no-resolve
   - RULE-SET,YouTube,亚太节点
 
   # Google 全系服务 -> 美国节点（置于 YouTube 之后、Global 之前，保证 YouTube 走亚太且其余 Google 全部走美国）
