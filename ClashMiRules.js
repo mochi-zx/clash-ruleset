@@ -217,16 +217,16 @@ function main(config) {
   };
 
   // ===========================================================================
-  // 5. 规则集（Rule Providers：精简轻量版，总计仅 ~43 KB，避免触发 iOS 50MB 内存上限）
+  // 5. 规则集（Rule Providers：精简轻量版，使用 mrs/yaml 适配 iOS 50MB 内存上限）
   // ===========================================================================
   var BLACKMATRIX7 = "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash";
   var METACUBEX_GEOSITE = "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite";
 
-  function createProvider(behavior, url, path) {
+  function createProvider(behavior, url, path, format) {
     return {
       "type": "http",
       "behavior": behavior,
-      "format": "yaml",
+      "format": format || "yaml",
       "url": url,
       "path": path,
       "interval": 86400
@@ -235,21 +235,20 @@ function main(config) {
 
   config["rule-providers"] = {
     // 通用基础规则集
-    "Global":   createProvider("classical", BLACKMATRIX7 + "/Global/Global.yaml",      "./ruleset/Global.yaml"),
-    "ChinaMax": createProvider("classical", BLACKMATRIX7 + "/ChinaMax/ChinaMax.yaml",  "./ruleset/ChinaMax.yaml"),
+    "Global":   createProvider("domain",    METACUBEX_GEOSITE + "/geolocation-!cn.mrs", "./ruleset/Global.mrs", "mrs"),
     "WeChat":   createProvider("classical", BLACKMATRIX7 + "/WeChat/WeChat.yaml",      "./ruleset/WeChat.yaml"),
 
     // AI 与海外服务规则集
-    "OpenAI":   createProvider("classical", BLACKMATRIX7 + "/OpenAI/OpenAI.yaml",      "./ruleset/OpenAI.yaml"),
-    "Claude":   createProvider("classical", BLACKMATRIX7 + "/Claude/Claude.yaml",      "./ruleset/Claude.yaml"),
+    "OpenAI":   createProvider("classical", METACUBEX_GEOSITE + "/classical/openai.yaml", "./ruleset/OpenAI.yaml"),
+    "Claude":   createProvider("classical", METACUBEX_GEOSITE + "/classical/anthropic.yaml", "./ruleset/Claude.yaml"),
     "Gemini":   createProvider("classical", METACUBEX_GEOSITE + "/classical/google-gemini.yaml", "./ruleset/Gemini.yaml"),
     "Google":   createProvider("classical", BLACKMATRIX7 + "/Google/Google.yaml",      "./ruleset/Google.yaml"),
-    "Copilot":  createProvider("classical", BLACKMATRIX7 + "/Copilot/Copilot.yaml",    "./ruleset/Copilot.yaml"),
+    "Copilot":  createProvider("classical", METACUBEX_GEOSITE + "/classical/github-copilot.yaml", "./ruleset/Copilot.yaml"),
     "Twitter":  createProvider("classical", BLACKMATRIX7 + "/Twitter/Twitter.yaml",    "./ruleset/Twitter.yaml"),
     "Telegram": createProvider("classical", BLACKMATRIX7 + "/Telegram/Telegram.yaml",  "./ruleset/Telegram.yaml"),
     "YouTube":  createProvider("classical", BLACKMATRIX7 + "/YouTube/YouTube.yaml",    "./ruleset/YouTube.yaml"),
-    "GitHub":   createProvider("classical", BLACKMATRIX7 + "/GitHub/GitHub.yaml",      "./ruleset/GitHub.yaml"),
-    "Notion":   createProvider("classical", BLACKMATRIX7 + "/Notion/Notion.yaml",      "./ruleset/Notion.yaml")
+    "GitHub":   createProvider("classical", METACUBEX_GEOSITE + "/classical/github.yaml", "./ruleset/GitHub.yaml"),
+    "Notion":   createProvider("classical", METACUBEX_GEOSITE + "/classical/notion.yaml", "./ruleset/Notion.yaml")
   };
 
   // ===========================================================================
@@ -622,7 +621,6 @@ function main(config) {
     // -------------------------------------------------------------------------
     // 7.7 兜底规则
     // -------------------------------------------------------------------------
-    "RULE-SET,ChinaMax,DIRECT",
     "GEOSITE,private,DIRECT",
     "GEOIP,private,DIRECT,no-resolve",
     "GEOIP,cn,DIRECT,no-resolve",
