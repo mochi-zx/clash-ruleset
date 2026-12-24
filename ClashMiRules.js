@@ -3,7 +3,7 @@ function main(config) {
   // Clash Mi 专用覆写脚本（纯 ES5，适配 iOS Clash Mi / Mihomo）
   // 分流策略：
   //   - 自动选择：美 / 日 / 新 / 台四地自动测速择优（<=1x 常规优先、>1x 高倍隐藏兜底；Global / 默认兜底）
-  //   - 美国纯净：>1x 高倍/家宽优先（1000ms 超时切常规兜底），专供 Claude 与 Gemini / Antigravity
+  //   - 美国纯净：>1x 高倍/家宽优先，常规兜底，专供 Claude 与 Gemini / Antigravity
   //   - 美国节点：<=1x 常规优先、高倍兜底，供 OpenAI、Meta、X / Twitter / Grok、Cursor、
   //               Google 全系（不含 YouTube）、Apple Intelligence 与美区 Apple 官网/登录
   //   - 亚太节点：日 / 新 / 台 <=1x 优先、>1x 高倍兜底，供 Copilot、Perplexity、OpenRouter、GitHub、Notion、Telegram、YouTube
@@ -394,7 +394,7 @@ function main(config) {
       var usAll = matchNodes(RE_US);
       if (usAll.length === 0) {
         return [
-          createFixedUrlTestGroup("美国纯净", allProxyNames.slice(), "https://www.google.com/generate_204"),
+          createFixedUrlTestGroup("美国纯净", allProxyNames.slice(), "https://www.gstatic.com/generate_204"),
           createFixedUrlTestGroup("美国节点", allProxyNames.slice(), "https://www.gstatic.com/generate_204")
         ];
       }
@@ -409,37 +409,37 @@ function main(config) {
       }
       if (usHigh.length > 0 && usNormal.length > 0) {
         return [
-          createFallbackGroup("美国纯净", ["美国高倍", "美国常规"], "https://www.google.com/generate_204", 1000),
+          createFallbackGroup("美国纯净", ["美国高倍", "美国常规"], "https://www.gstatic.com/generate_204", 5000),
           createFallbackGroup("美国节点", ["美国常规", "美国高倍"], "https://www.gstatic.com/generate_204", 5000),
-          createFixedUrlTestGroup("美国高倍", usHigh, "https://www.google.com/generate_204", 1000),
+          createFixedUrlTestGroup("美国高倍", usHigh, "https://www.gstatic.com/generate_204", 5000),
           createFixedUrlTestGroup("美国常规", usNormal, "https://www.gstatic.com/generate_204")
         ];
       }
       if (usHigh.length > 0) {
         return [
-          createFallbackGroup("美国纯净", ["美国高倍"], "https://www.google.com/generate_204", 1000),
+          createFallbackGroup("美国纯净", ["美国高倍"], "https://www.gstatic.com/generate_204", 5000),
           createFallbackGroup("美国节点", ["美国高倍"], "https://www.gstatic.com/generate_204", 5000),
-          createFixedUrlTestGroup("美国高倍", usHigh, "https://www.google.com/generate_204", 1000)
+          createFixedUrlTestGroup("美国高倍", usHigh, "https://www.gstatic.com/generate_204", 5000)
         ];
       }
       return [
-        createFallbackGroup("美国纯净", ["美国常规"], "https://www.google.com/generate_204", 5000),
+        createFallbackGroup("美国纯净", ["美国常规"], "https://www.gstatic.com/generate_204", 5000),
         createFallbackGroup("美国节点", ["美国常规"], "https://www.gstatic.com/generate_204", 5000),
         createFixedUrlTestGroup("美国常规", usNormal, "https://www.gstatic.com/generate_204")
       ];
     }
 
     return [
-      createFallbackGroup("美国纯净", ["美国高倍", "美国常规"], "https://www.google.com/generate_204", 1000),
+      createFallbackGroup("美国纯净", ["美国高倍", "美国常规"], "https://www.gstatic.com/generate_204", 5000),
       createFallbackGroup("美国节点", ["美国常规", "美国高倍"], "https://www.gstatic.com/generate_204", 5000),
       {
         "name": "美国高倍",
         "type": "url-test",
         "include-all": true,
         "filter": STR_US_HIGH,
-        "url": "https://www.google.com/generate_204",
+        "url": "https://www.gstatic.com/generate_204",
         "interval": 300,
-        "timeout": 1000,
+        "timeout": 5000,
         "tolerance": 80,
         "lazy": true,
         "max-failed-times": 3,

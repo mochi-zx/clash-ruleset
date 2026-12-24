@@ -164,7 +164,7 @@ function main(config, profileName) {
 
   // ===========================================================================
   // 5. 代理组（Proxy Groups：美国 / 日本 / 新加坡 / 台湾）
-  //    - 美国纯净：fallback（美国高倍 >1x 优先，1000ms 超时切美国常规兜底），专供 Claude 与 Gemini / Antigravity
+  //    - 美国纯净：fallback（美国高倍 >1x 优先，美国常规兜底），专供 Claude 与 Gemini / Antigravity
   //    - 美国节点：fallback（美国常规 <=1x 优先，美国高倍兜底），供其余美区 AI、常规美区与 Google 全系
   //    - 自动选择：fallback（<=1x 常规优先，>1x 高倍兜底，内部子组隐藏）
   //    - 亚太节点（日 / 新 / 台）：fallback（<=1x 常规优先，>1x 高倍兜底，子组可见便于查看延迟）
@@ -195,8 +195,6 @@ function main(config, profileName) {
   const usHighGroup = {
     name: "美国高倍",
     ...urlTestBase,
-    url: "https://www.google.com/generate_204",
-    timeout: 1000,
     filter: US_HIGH_FILTER
   };
   const usNormalGroup = {
@@ -256,13 +254,12 @@ function main(config, profileName) {
     return [makeFallback([normalName, highName]), normalGroup, highGroup];
   };
 
-  const makeUsFallback = (name, proxies, url, timeout) => ({
+  const makeUsFallback = (name, proxies) => ({
     name,
     type: "fallback",
     proxies,
-    url,
+    url: "https://www.gstatic.com/generate_204",
     interval: 300,
-    ...(timeout ? { timeout } : {}),
     lazy: true
   });
 
@@ -275,35 +272,35 @@ function main(config, profileName) {
 
     if (hasUsHigh && hasUsNormal) {
       usGroups = [
-        makeUsFallback("美国纯净", ["美国高倍", "美国常规"], "https://www.google.com/generate_204", 1000),
-        makeUsFallback("美国节点", ["美国常规", "美国高倍"], "https://www.gstatic.com/generate_204"),
+        makeUsFallback("美国纯净", ["美国高倍", "美国常规"]),
+        makeUsFallback("美国节点", ["美国常规", "美国高倍"]),
         usHighGroup,
         usNormalGroup
       ];
     } else if (hasUsHigh) {
       usGroups = [
-        makeUsFallback("美国纯净", ["美国高倍"], "https://www.google.com/generate_204", 1000),
-        makeUsFallback("美国节点", ["美国高倍"], "https://www.gstatic.com/generate_204"),
+        makeUsFallback("美国纯净", ["美国高倍"]),
+        makeUsFallback("美国节点", ["美国高倍"]),
         usHighGroup
       ];
     } else if (hasUsNormal) {
       usGroups = [
-        makeUsFallback("美国纯净", ["美国常规"], "https://www.google.com/generate_204"),
-        makeUsFallback("美国节点", ["美国常规"], "https://www.gstatic.com/generate_204"),
+        makeUsFallback("美国纯净", ["美国常规"]),
+        makeUsFallback("美国节点", ["美国常规"]),
         usNormalGroup
       ];
     } else {
       usGroups = [
-        makeUsFallback("美国纯净", ["美国高倍", "美国常规"], "https://www.google.com/generate_204", 1000),
-        makeUsFallback("美国节点", ["美国常规", "美国高倍"], "https://www.gstatic.com/generate_204"),
+        makeUsFallback("美国纯净", ["美国高倍", "美国常规"]),
+        makeUsFallback("美国节点", ["美国常规", "美国高倍"]),
         usHighGroup,
         usNormalGroup
       ];
     }
   } else {
     usGroups = [
-      makeUsFallback("美国纯净", ["美国高倍", "美国常规"], "https://www.google.com/generate_204", 1000),
-      makeUsFallback("美国节点", ["美国常规", "美国高倍"], "https://www.gstatic.com/generate_204"),
+      makeUsFallback("美国纯净", ["美国高倍", "美国常规"]),
+      makeUsFallback("美国节点", ["美国常规", "美国高倍"]),
       usHighGroup,
       usNormalGroup
     ];
